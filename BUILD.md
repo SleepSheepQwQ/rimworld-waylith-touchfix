@@ -10,7 +10,7 @@ Current build and verification record for the Waylith 0.0.47 port. Historical v5
 | packageId | `sleepsheep.waylith.wtio` |
 | Project | `mod/AgentTouchFix.csproj` (legacy project filename) |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
-| Version | `1.26.1` |
+| Version | `1.27.0` |
 | Target | RimWorld 1.7 / Waylith Android `0.0.47` (`com.ports1de.waylith`) |
 | License | MIT |
 
@@ -25,6 +25,8 @@ The source namespace remains `AgentTouchFix` internally, and the `agenttouchfix.
 - `MobileTouchInput.Enqueue` signals drive tooltip/cursor state: `Cursor` begins a touch, drag/pan/scroll/tool movement marks it non-stationary, final signals release, and only a stationary 500 ms hold allows a tooltip.
 - Precise selection filters only real selection taps. Developer-tool snapping and building double-tap enter an unfiltered candidate query, so PortUI's radius proposals remain available before their own footprint/16 dp rules are applied.
 - The tooltip and cursor-parking path uses `UnityEngine.InputSystem.InputSystem.QueueMouseMove(Vector2)` on 0.0.47, with a legacy `RwHost.Native.glfwAndroidPushCursorPos` fallback for older builds.
+- `Verse.FloatMenu.SetInitialSizeAndPosition` places a menu from `UI.MousePositionOnUIInverted` (the virtual cursor). Cursor parking is therefore queued at gesture end and applied only from the `MobileTouchInput.Process` postfix after PortUI has handled the gesture and no touch `FloatMenu` owns input; moving the cursor at `Enqueue` time put the menu at `(-1, -1)` and triggered its distance-close logic.
+- `FloatMenu` intentionally leaves `Window.absorbInputAroundWindow` false, while `MobileTouchInput.Process` is the only map-input path that tests that flag. The context-menu guard tracks `FloatMenu.DoWindowContents` and `FloatMenu.PreOptionChosen`, drains PortUI's locked pending queue before `Process`, and has defensive Tap/QuickOrderWheel prefixes. Vanilla transparency and click-outside behavior are unchanged.
 - `RwHost.MainActivity` mouse/key lifecycle patches are installed only when `RwHost` is present. The settings UI shows those legacy switches as `N/A` / `不可用` / `Н/Д` on 0.0.47 because `WindowInputBridge.OnFocusChanged` calls `InputSystem.ResetAllInput()` upstream.
 - The in-game settings UI uses RimWorld Keyed translations via `.Translate()` and follows the game language: English, Simplified Chinese, and Russian are shipped under `Languages/`, and other languages fall back to English.
 - Diagnostic file logging is off by default. The persistent Mod settings switch opens both rotating writers explicitly; while off, the mod creates no log file and performs no file-log writes. `agenttouchfix.diag` is the explicit CI/device override that additionally mirrors info lines to RimWorld's console. Only a genuine bootstrap patch failure still calls `Verse.Log.Error` once.
@@ -53,8 +55,8 @@ The artifact name is `WTIOUnifiedTouchFix.zip`. The build stage rejects vanilla/
 ## CI gates
 
 - `build-mod`: builds the mod, runs the Harmony generic-prefix probe, stages and zips the mod, and runs reference/removal/switch assertions.
-- `contract-0047`: decompiles the actual `Ports1de.TouchSignal`, `PortUI.MobileTouchInput`, `PortUI.MobileSelectionController`, `Ports1de.TextEditMailbox`, `Ports1de.TextEditTarget`, `UnityEngine.InputSystem.InputSystem`, `RimWorldWaylith.WindowInputBridge`, and `Verse.TooltipHandler` types, plus the full `PortUI.dll` project. It verifies that `Ports1de.TouchGestureEngine` has no managed caller, that `NativeTextBridge` drives `TextEditMailbox.TryTake/Begin/Complete`, and that `LegacyMobileControls` pumps `MobileTouchInput.Process`; it also asserts the enum names, method signatures, and focus-reset call used by the mod.
-- `unit-tests`: GUI.Button checkbox simulation, toggle logic, drag probe, and widget dedupe probe.
+- `contract-0047`: decompiles the actual `Ports1de.TouchSignal`, `PortUI.MobileTouchInput`, `PortUI.MobileSelectionController`, `Ports1de.TextEditMailbox`, `Ports1de.TextEditTarget`, `UnityEngine.InputSystem.InputSystem`, `RimWorldWaylith.WindowInputBridge`, `Verse.TooltipHandler`, `Verse.FloatMenu`, `Verse.FloatMenuMap`, `Verse.Window`, and `Verse.WindowStack` types, plus the full `PortUI.dll` project. It verifies that `Ports1de.TouchGestureEngine` has no managed caller, that `NativeTextBridge` drives `TextEditMailbox.TryTake/Begin/Complete`, and that `LegacyMobileControls` pumps `MobileTouchInput.Process`; it also asserts the enum names, menu placement/override chain, locked queue fields, barrier predicate, method signatures, and focus-reset call used by the mod.
+- `unit-tests`: context-menu ownership policy boundaries, GUI.Button checkbox simulation, toggle logic, drag probe, and widget dedupe probe.
 - `host`: metadata/static assertions over the real game assemblies.
 - `build-devtools`: builds the separate developer-tools project.
 
@@ -67,7 +69,7 @@ The workflow:
 1. builds the mod and installs it under `run/Mods/sleepsheep.waylith.wtio`;
 2. adds `sleepsheep.waylith.wtio` to the deterministic `ModsConfig.xml`;
 3. creates `agenttouchfix.diag` explicitly and boots the real host with `-QuitAfterBoot -Verbose`; ordinary builds do not write that file or create a log while the switch is off;
-4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and target resolution in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
+4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and runtime resolution attempts for `Verse.FloatMenu.DoWindowContents`, `Verse.FloatMenu.PreOptionChosen`, and `PortUI.MobileTouchInput.Process` in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
 5. restores the vanilla config and runs the existing icon scenario.
 
 For the .NET 10 runner, the CI-only `ci/depsresolver` startup hook redirects the four 11.0.0 framework-shadowed assemblies (`System.Text.Json`, `DiagnosticSource`, `IO.Pipelines`, `Text.Encodings.Web`) to the copies in the run directory, matching the game's app-local loading behavior.

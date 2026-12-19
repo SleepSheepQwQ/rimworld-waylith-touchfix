@@ -10,7 +10,7 @@ No vanilla DLL is recompiled, patched on disk, or shipped. The mod installs Harm
 
 ### Status
 
-- Target line: Waylith 0.0.47; version `1.26.1`.
+- Target line: Waylith 0.0.47; version `1.27.0`.
 - The always-on `ci` workflow builds the mod, runs pure-logic and host-assertion checks, and runs `contract-0047` against the real 0.0.47 DLLs.
 - The `headless` workflow boots the real managed host with the mod enabled and checks mod loading and target resolution. Stock CoreCLR does not support MonoMod detours, so actual Harmony patch execution still needs a device.
 - Real-device interaction testing is the final acceptance gate before a release. Do not treat the headless host as a device result.
@@ -23,7 +23,7 @@ No vanilla DLL is recompiled, patched on disk, or shipped. The mod installs Harm
 | packageId | `sleepsheep.waylith.wtio` |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
 | Target | RimWorld 1.7, Waylith Android port `0.0.47` (`com.ports1de.waylith`) |
-| Version | `1.26.1` |
+| Version | `1.27.0` |
 | Build | .NET SDK 10, GitHub Actions |
 | License | MIT ([LICENSE](LICENSE)) |
 
@@ -43,13 +43,14 @@ Enable the mod and restart the game. Disable the original AgentTouchFix and any 
 
 1. **Developer tools respond to touch** — the tapped cell and position are pinned for the armed tool, long press disarms it, and same-frame double firing is blocked.
 2. **Legacy two-finger gesture recovery** — the old `RwHost` engine leaves `state = Ignore` in `SecondUp`, so the mod keeps that marker and re-arms the remaining finger as a pan on its next `Move`. Waylith 0.0.47's `PortUI.dll` instead contains an unreferenced `Ports1de.TouchGestureEngine` and receives semantic signals through `MobileTouchInput.Enqueue`; patching that dead copy would be a false fix, so the switch is `N/A` on 0.0.47.
-3. **Tooltip and cursor release** — tooltips are suppressed after a tap, movement keeps a gesture suppressed instead of being mistaken for a hold, and only a stationary 500 ms hold allows the tip. An explicit gesture-end signal parks the virtual cursor off screen through `UnityEngine.InputSystem.InputSystem.QueueMouseMove(-1, -1)` on 0.0.47.
-4. **Precise entity selection** — enabled by default. A tap on an empty cell skips PortUI's 5×5 / 28.8 px radius search and stays on the tapped cell. The optional `.pick` file can override the mode to `port`.
-5. **Checkbox interaction fix** — swallows the port's phantom second press that makes checkboxes snap back.
-6. **IME text recovery** — experimental and disabled by default. When enabled and the game restarts, a commit from the same window is accepted if the exact field geometry changed.
-7. **Building double-tap selection** — a second tap on the same building within 400 ms selects matching buildings on screen.
-8. **Legacy input lifecycle fixes** — mouse-button and held-key release on the older `RwHost` host. On 0.0.47 these switches show `N/A` because `WindowInputBridge.OnFocusChanged` resets `InputSystem` upstream.
-9. **Opt-in diagnostic logging** — no log file is created, opened, or written by default. Enabling the Mod settings switch writes rotated 1 MB logs to `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log` and a best-effort copy to `/sdcard/Download/agenttouchfix.log`; disabling it closes both writers immediately. A genuine bootstrap patch failure still appears once in RimWorld's error console.
+3. **Tooltip and cursor release** — tooltips are suppressed after a tap, movement keeps a gesture suppressed instead of being mistaken for a hold, and only a stationary 500 ms hold allows the tip. Cursor parking is deferred until PortUI has interpreted the gesture and no touch `FloatMenu` owns input, so vanilla menu placement still sees the real finger position before `QueueMouseMove(-1, -1)` parks the cursor.
+4. **Touch context menus** — blueprint priority, stuff/material, zone and nested fold-out menus use vanilla `FloatMenu`/`FloatMenuMap` placement, transparency and click-outside behavior. While a menu is open and during its short click hand-off, queued PortUI map commands are discarded so a menu button cannot also select or order something behind it.
+5. **Precise entity selection** — enabled by default. A tap on an empty cell skips PortUI's 5×5 / 28.8 px radius search and stays on the tapped cell. The optional `.pick` file can override the mode to `port`.
+6. **Checkbox interaction fix** — swallows the port's phantom second press that makes checkboxes snap back.
+7. **IME text recovery** — experimental and disabled by default. When enabled and the game restarts, a commit from the same window is accepted if the exact field geometry changed.
+8. **Building double-tap selection** — a second tap on the same building within 400 ms selects matching buildings on screen.
+9. **Legacy input lifecycle fixes** — mouse-button and held-key release on the older `RwHost` host. On 0.0.47 these switches show `N/A` because `WindowInputBridge.OnFocusChanged` resets `InputSystem` upstream.
+10. **Opt-in diagnostic logging** — no log file is created, opened, or written by default. Enabling the Mod settings switch writes rotated 1 MB logs to `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log` and a best-effort copy to `/sdcard/Download/agenttouchfix.log`; disabling it closes both writers immediately. A genuine bootstrap patch failure still appears once in RimWorld's error console.
 
 The mod does **not** include texture/memory governor patches, icon/glyph fixes, or a desktop-RimWorld touch layer. Those are separate concerns or were deliberately removed.
 
@@ -62,6 +63,7 @@ The in-game settings UI follows the game language and ships with English, Simpli
 | Checkbox interaction fix | ON | Shows N/A if `Verse.Widgets.ToggleInvisibleDraggable` is absent |
 | Experimental IME text recovery (restart required) | OFF | Requires a restart; compiled by default |
 | Tooltip suppression / cursor parking | ON | `park` mode is the default |
+| Touch context menu position and input isolation | ON | Keeps vanilla `FloatMenu` placement and drops the matching map command instead of clicking through |
 | Multi-touch / pointer recovery | ON / N/A | Legacy `RwHost` only; N/A on 0.0.47 because its `PortUI` engine has no managed caller |
 | Developer tool touch input | ON | Developer-tool tap and long-press handling |
 | Building double-tap selection | ON | 400 ms double-tap window |
@@ -82,8 +84,8 @@ Advanced startup files live in `/data/data/com.ports1de.waylith/files/game/` and
 
 ### Verification
 
-- **`ci` (always on):** builds the mod, runs the Harmony generic-prefix probe, runs the GUI-button/toggle logic probes, runs host static assertions, and runs `contract-0047` which decompiles the 0.0.47 `PortUI.dll`, `RimWorld.dll`, `UnityStubs.dll`, and `Assembly-CSharp.dll` types and asserts the exact enum and method contracts used by the mod.
-- **`headless`:** assembles the real managed game host on Linux, uses the real 0.0.47 assemblies under `ci/deps/` (CI-only), explicitly creates `agenttouchfix.diag` to opt into file logging, boots with `WTIO Unified Touch Fix` active, and checks the startup log for mod identity, `TouchSignal` resolution, the explicit pointer-recovery `N/A` marker, the InputSystem cursor backend, and target resolution. On stock .NET 10 CoreCLR, MonoMod has no detour factory, so Harmony patch failures with that exact cause are reported as a known limitation; actual patch execution remains a device gate.
+- **`ci` (always on):** builds the mod, runs the Harmony generic-prefix probe, runs the context-menu ownership policy test plus the GUI-button/toggle logic probes, runs host static assertions, and runs `contract-0047` which decompiles the 0.0.47 `PortUI.dll`, `RimWorld.dll`, `UnityStubs.dll`, and `Assembly-CSharp.dll` types and asserts the exact enum, `FloatMenu`/`FloatMenuMap`, queue-ownership, and method contracts used by the mod.
+- **`headless`:** assembles the real managed game host on Linux, uses the real 0.0.47 assemblies under `ci/deps/` (CI-only), explicitly creates `agenttouchfix.diag` to opt into file logging, boots with `WTIO Unified Touch Fix` active, and checks the startup log for mod identity, `TouchSignal` resolution, the explicit pointer-recovery `N/A` marker, the InputSystem cursor backend, and runtime resolution attempts for the `FloatMenu`/`MobileTouchInput.Process` targets. On stock .NET 10 CoreCLR, MonoMod has no detour factory, so Harmony patch failures with that exact cause are reported as a known limitation; actual patch execution remains a device gate.
 - **Still required before a release:** real Android device runs with base game, fix-only, diagnostic-only, fix+diagnostic, and a production mod set; the headless harness uses no-op shims for the Android-only `WaylithClr` injection/prepatcher layer, so that layer is not covered there; verify cold start, focus loss, native two-finger behavior and the `N/A` presentation, tooltips, selection, checkboxes, IME, and native crash/ANR behavior. After explicitly enabling logging, the device log must contain `TouchSignal observed: <Name>` lines proving the external `MobileTouchInput.Enqueue` bridge is live. The headless host does not prove those interactions.
 
 ### Limits
@@ -100,6 +102,7 @@ Advanced startup files live in `/data/data/com.ports1de.waylith/files/game/` and
 mod/                         mod source and project (built as WTIOUnifiedTouchFix.dll)
 ci/                          contract checks, headless harness, DLL fetch script, CI-only dependencies
 ci/deps/                       real 0.0.47 game assemblies used only by the headless host
+ci/contextmenu/                pure context-menu ownership policy and CI tests
 .github/workflows/ci.yml      build + contract + logic + host assertions
 .github/workflows/headless.yml real managed host boots, including mod-load gate
 host/                         metadata/static assertions over the real game assemblies
@@ -120,7 +123,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 
 ### 状态
 
-- 当前目标线：Waylith 0.0.47；版本 `1.26.1`。
+- 当前目标线：Waylith 0.0.47；版本 `1.27.0`。
 - 常驻 `ci` 工作流负责构建、纯逻辑探针、宿主静态断言，以及 `contract-0047` 对真实 0.0.47 DLL 的类型和签名契约检查。
 - `headless` 工作流会在真实托管游戏宿主中加载本模组，检查模组加载与目标解析。stock CoreCLR 不支持 MonoMod detour，实际 Harmony 补丁执行仍需要真机验证。
 - 发布前仍必须在真实 Android 设备上完成交互矩阵验证，不能把无头宿主结果当作设备结果。
@@ -133,7 +136,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 | packageId | `sleepsheep.waylith.wtio` |
 | 程序集 | `WTIOUnifiedTouchFix.dll` |
 | 目标 | RimWorld 1.7，Waylith Android 移植版 `0.0.47`（`com.ports1de.waylith`） |
-| 版本 | `1.26.1` |
+| 版本 | `1.27.0` |
 | 构建 | .NET SDK 10，GitHub Actions |
 | 许可 | MIT（[LICENSE](LICENSE)） |
 
@@ -153,13 +156,14 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 1. **开发者工具支持触控**——工具会使用点击的格子和地图位置，长按卸下工具，并防止同帧重复触发。
 2. **旧版 `RwHost` 双指手势恢复**——旧引擎在 `SecondUp` 后停留在 `state = Ignore`，模组保留这个标记并在下一次 `Move` 时把剩余手指重新挂成 pan。Waylith 0.0.47 的 `PortUI.dll` 里虽然有同名 `Ports1de.TouchGestureEngine`，但没有任何托管调用方，语义信号实际通过 `MobileTouchInput.Enqueue` 从外部送入；给无调用方的副本打补丁属于假修复，所以该开关在 0.0.47 上明确显示 `N/A`。
-3. **提示框与光标释放**——点击后抑制提示框；发生拖动/平移等移动时会保持抑制，不会被误判为长按；只有静止按住 500 ms 才允许显示。收到明确的结束手势信号后，0.0.47 通过 `UnityEngine.InputSystem.InputSystem.QueueMouseMove(-1, -1)` 把虚拟光标移出屏幕。
-4. **精确实体选择**——默认开启。点击空格子时跳过 PortUI 的 5×5 / 28.8 px 搜索，停留在实际点击格。可用 `.pick` 文件强制切回 `port`。
-5. **复选框修复**——吞掉移植层重复发送的第二次按下，避免复选框自己弹回。
-6. **IME 文本恢复**——实验功能，默认关闭；启用后需要重启。精确字段匹配失败时，接受同窗口的一次输入法提交。
-7. **建筑双击多选**——同一建筑 400 ms 内第二次点击会选中屏幕内同类建筑。
-8. **旧版输入生命周期修复**——旧 `RwHost` 宿主上的鼠标键/按键释放。0.0.47 的 `WindowInputBridge.OnFocusChanged` 已在上游调用 `InputSystem.ResetAllInput`，因此相关开关显示 `N/A`。
-9. **可选的诊断日志**——默认不创建、不打开、不写入任何日志文件。在设置中开启后，日志写到 `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log`，并尽力镜像到 `/sdcard/Download/agenttouchfix.log`；两份文件都按 1 MB 轮转，关闭开关会立即关闭写入句柄。真正的启动补丁失败仍会在游戏错误控制台显示一次。
+3. **提示框与光标释放**——点击后抑制提示框；发生拖动/平移等移动时会保持抑制，不会被误判为长按；只有静止按住 500 ms 才允许显示。现在会等 PortUI 处理完手势且没有触控 `FloatMenu` 占用输入后才移走光标，因此原版菜单定位仍能读到真实手指位置，之后再通过 `QueueMouseMove(-1, -1)` 停车。
+4. **触控弹出菜单**——蓝图优先、材质/外观、区域及折叠菜单沿用原版 `FloatMenu` / `FloatMenuMap` 的定位、透明背景与点击外部关闭行为。菜单打开期间以及点击关闭后的短暂交接窗口内，排队中的 PortUI 地图命令会被丢弃，避免点菜单按钮时同时选中或指挥菜单背后的建筑、区域或地面。
+5. **精确实体选择**——默认开启。点击空格子时跳过 PortUI 的 5×5 / 28.8 px 搜索，停留在实际点击格。可用 `.pick` 文件强制切回 `port`。
+6. **复选框修复**——吞掉移植层重复发送的第二次按下，避免复选框自己弹回。
+7. **IME 文本恢复**——实验功能，默认关闭；启用后需要重启。精确字段匹配失败时，接受同窗口的一次输入法提交。
+8. **建筑双击多选**——同一建筑 400 ms 内第二次点击会选中屏幕内同类建筑。
+9. **旧版输入生命周期修复**——旧 `RwHost` 宿主上的鼠标键/按键释放。0.0.47 的 `WindowInputBridge.OnFocusChanged` 已在上游调用 `InputSystem.ResetAllInput`，因此相关开关显示 `N/A`。
+10. **可选的诊断日志**——默认不创建、不打开、不写入任何日志文件。在设置中开启后，日志写到 `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log`，并尽力镜像到 `/sdcard/Download/agenttouchfix.log`；两份文件都按 1 MB 轮转，关闭开关会立即关闭写入句柄。真正的启动补丁失败仍会在游戏错误控制台显示一次。
 
 本模组不包含纹理/内存治理补丁、图标/字形修复或桌面版触控层；那些是独立问题或已被明确移除。
 
@@ -169,6 +173,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 | 设置项 | 状态 | 说明 |
 |---|---|---|
+| 触控弹出菜单定位与防穿透 | 开 | 沿用原版 `FloatMenu` 定位；丢弃同一次点击对应的地图命令，避免穿透到背后对象 |
 | 复选框交互修复 | 开 | 目标不存在时显示“不可用” |
 | 实验性输入法文本恢复（需重启） | 关 | 需要重启；默认编译进程序集 |
 | 提示框抑制与光标停车 | 开 | 默认 `park` |
@@ -192,8 +197,8 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 ### 验证
 
-- **`ci`：** 构建模组、运行 Harmony 通用前缀探针、GUI 复选框/拖动逻辑测试、宿主静态断言，并运行 `contract-0047`：反编译真实 0.0.47 的 `PortUI.dll`、`RimWorld.dll`、`UnityStubs.dll` 和 `Assembly-CSharp.dll`，校验模组依赖的枚举与签名。
-- **`headless`：** 在 Linux 上组装真实托管宿主，使用 `ci/deps/` 中的真实 0.0.47 程序集（仅 CI 使用），显式创建 `agenttouchfix.diag` 以启用文件日志，在启用 `WTIO Unified Touch Fix` 的情况下启动，并检查模组身份、`TouchSignal` 解析、明确的指针恢复 `N/A` 标记、InputSystem 光标后端和目标解析。stock .NET 10 CoreCLR 的 MonoMod 没有 detour factory，因此会将该原因导致的 Harmony 失败识别为已知限制；实际补丁执行仍属于设备验证门槛。
+- **`ci`：** 构建模组、运行 Harmony 通用前缀探针、菜单所有权策略测试、GUI 复选框/拖动逻辑测试、宿主静态断言，并运行 `contract-0047`：反编译真实 0.0.47 的 `PortUI.dll`、`RimWorld.dll`、`UnityStubs.dll` 和 `Assembly-CSharp.dll`，校验模组依赖的枚举、`FloatMenu` / `FloatMenuMap`、PortUI 队列所有权和签名。
+- **`headless`：** 在 Linux 上组装真实托管宿主，使用 `ci/deps/` 中的真实 0.0.47 程序集（仅 CI 使用），显式创建 `agenttouchfix.diag` 以启用文件日志，在启用 `WTIO Unified Touch Fix` 的情况下启动，并检查模组身份、`TouchSignal` 解析、明确的指针恢复 `N/A` 标记、InputSystem 光标后端，以及 `FloatMenu` / `MobileTouchInput.Process` 目标在游戏运行时的解析尝试。stock .NET 10 CoreCLR 的 MonoMod 没有 detour factory，因此会将该原因导致的 Harmony 失败识别为已知限制；实际补丁执行仍属于设备验证门槛。
 - **发布前仍需完成：** 在真实 Android 设备上分别运行基础游戏、仅修复模组、仅诊断、修复+诊断以及正式模组组合；headless 对 Android 专属的 `WaylithClr` 注入/预补丁层使用了 no-op shim，因此该层不在 headless 覆盖范围内；验证冷启动、失焦、原生双指行为与 `N/A` 展示、提示框、选择、复选框、IME 以及原生崩溃/ANR。显式开启日志后，设备日志必须出现实际触发过的 `TouchSignal observed: <Name>` 行，以证明外部 `MobileTouchInput.Enqueue` 入口在真机上生效。无头宿主不能证明这些交互。
 
 ### 边界
@@ -207,6 +212,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 ### 仓库结构
 
 ```text
+ci/contextmenu/               菜单所有权纯逻辑及 CI 单测
 mod/                         模组源码与工程（编译为 WTIOUnifiedTouchFix.dll）
 ci/                          契约检查、无头宿主、DLL 下载与 CI 专用依赖
 ci/deps/                      仅 headless 使用的真实 0.0.47 游戏程序集
@@ -230,7 +236,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 
 ### Статус
 
-- Целевая линия: Waylith 0.0.47; версия `1.26.1`.
+- Целевая линия: Waylith 0.0.47; версия `1.27.0`.
 - Постоянный workflow `ci` собирает мод, запускает логические проверки, статические проверки хоста и `contract-0047` по реальным DLL 0.0.47.
 - Workflow `headless` загружает мод в реальном управляемом хосте и проверяет загрузку мода и разрешение целей. На штатном CoreCLR нет MonoMod detour, поэтому выполнение Harmony-патчей всё ещё требует устройства.
 - Перед релизом обязательно тестирование на реальном Android-устройстве: результаты headless не доказывают поведение на устройстве.
@@ -243,7 +249,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 | packageId | `sleepsheep.waylith.wtio` |
 | Сборка | `WTIOUnifiedTouchFix.dll` |
 | Цель | RimWorld 1.7, Waylith Android `0.0.47` (`com.ports1de.waylith`) |
-| Версия | `1.26.1` |
+| Версия | `1.27.0` |
 | Лицензия | MIT ([LICENSE](LICENSE)) |
 
 Распакуйте `WTIOUnifiedTouchFix.zip` в `Mods/`:
@@ -260,26 +266,27 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 1. **Инструменты разработчика:** касание запускает выбранный инструмент, долгое нажатие снимает его, подавляется повторный запуск в том же кадре.
 2. **Восстановление после двух пальцев (только старый `RwHost`):** старое ядро оставляет `state = Ignore` после `SecondUp`, поэтому мод сохраняет маркер и при следующем `Move` снова включает оставшийся палец как pan. В Waylith 0.0.47 в `PortUI.dll` есть неиспользуемая копия `Ports1de.TouchGestureEngine` без управляемых вызовов, а семантические сигналы поступают через `MobileTouchInput.Enqueue` из внешнего контура; патчить мёртвую копию было бы ложным исправлением, поэтому переключатель в 0.0.47 явно показывает `N/A`.
-3. **Подсказки и курсор:** подсказки подавляются после касания; перемещение (drag/pan) остаётся подавленным и не считается удержанием; только неподвижное удержание 500 мс показывает подсказку. По явному сигналу завершения жеста курсор в 0.0.47 уводится через `InputSystem.QueueMouseMove(-1, -1)`.
-4. **Точный выбор:** по умолчанию пропускается поиск PortUI в радиусе 28,8 px; файл `.pick` может вернуть режим `port`.
-5. **Флажки:** подавляется фантомное второе нажатие, из-за которого флажок отскакивал.
-6. **IME:** экспериментальное восстановление текста, по умолчанию выключено; требуется перезапуск.
-7. **Двойное нажатие по постройке:** выбор всех таких построек на экране в пределах 400 мс.
-8. **Старые исправления жизненного цикла:** только для `RwHost`; в 0.0.47 соответствующие переключатели показывают `N/A`, так как `WindowInputBridge.OnFocusChanged` уже сбрасывает `InputSystem`.
-9. **Диагностический журнал по выбору:** по умолчанию файл не создаётся, не открывается и не записывается. Включение в настройках пишет журналы с ротацией 1 МБ в `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log` и пытается вести копию в `/sdcard/Download/agenttouchfix.log`; выключение сразу закрывает оба потока. Реальная ошибка установки патча при запуске всё равно один раз появляется в консоли ошибок RimWorld.
+3. **Подсказки и курсор:** подсказки подавляются после касания; перемещение (drag/pan) остаётся подавленным и не считается удержанием; только неподвижное удержание 500 мс показывает подсказку. Парковка курсора теперь отложена до обработки жеста PortUI и исчезновения сенсорного `FloatMenu`, поэтому меню получает настоящую позицию пальца, после чего `QueueMouseMove(-1, -1)` уводит курсор.
+4. **Сенсорные контекстные меню:** приоритет строительства, выбор материала/стиля, зоны и вложенные меню сохраняют штатное размещение, прозрачность и закрытие нажатием снаружи. Пока меню открыто и сразу после его закрытия, очередь команд карты PortUI сбрасывается, поэтому нажатие кнопки не выбирает и не отдаёт приказ объекту за меню.
+5. **Точный выбор:** по умолчанию пропускается поиск PortUI в радиусе 28,8 px; файл `.pick` может вернуть режим `port`.
+6. **Флажки:** подавляется фантомное второе нажатие, из-за которого флажок отскакивал.
+7. **IME:** экспериментальное восстановление текста, по умолчанию выключено; требуется перезапуск.
+8. **Двойное нажатие по постройке:** выбор всех таких построек на экране в пределах 400 мс.
+9. **Старые исправления жизненного цикла:** только для `RwHost`; в 0.0.47 соответствующие переключатели показывают `N/A`, так как `WindowInputBridge.OnFocusChanged` уже сбрасывает `InputSystem`.
+10. **Диагностический журнал по выбору:** по умолчанию файл не создаётся, не открывается и не записывается. Включение в настройках пишет журналы с ротацией 1 МБ в `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log` и пытается вести копию в `/sdcard/Download/agenttouchfix.log`; выключение сразу закрывает оба потока. Реальная ошибка установки патча при запуске всё равно один раз появляется в консоли ошибок RimWorld.
 
 Мод не содержит патчей управления текстурной памятью, исправлений иконок/глифов или настольного слоя ввода.
 
 ### Настройки
 
-Интерфейс настроек автоматически следует языку игры; включены английский, упрощённый китайский и русский переводы, а для остальных языков используется английский. В русской локали категория называется **Mod settings → WTIO — единое исправление сенсорного ввода**, кнопки показывают `Вкл` / `Выкл` / `Н/Д`. Доступны: `Исправление флажков`, `Экспериментальное восстановление текста IME (нужен перезапуск)`, `Подавление подсказок / парковка курсора`, `Мультитач / восстановление указателя` (в 0.0.47 — `Н/Д`), `Инструменты разработчика`, `Двойное нажатие по постройкам`, `Старое освобождение кнопок мыши`, `Точный выбор объектов`, `Старое восстановление жизненного цикла` и `Запись диагностического журнала (по умолчанию выкл.)`.
+Интерфейс настроек автоматически следует языку игры; включены английский, упрощённый китайский и русский переводы, а для остальных языков используется английский. В русской локали категория называется **Mod settings → WTIO — единое исправление сенсорного ввода**, кнопки показывают `Вкл` / `Выкл` / `Н/Д`. Доступны: `Исправление флажков`, `Экспериментальное восстановление текста IME (нужен перезапуск)`, `Подавление подсказок / парковка курсора`, `Позиция сенсорного меню и изоляция ввода`, `Мультитач / восстановление указателя` (в 0.0.47 — `Н/Д`), `Инструменты разработчика`, `Двойное нажатие по постройкам`, `Старое освобождение кнопок мыши`, `Точный выбор объектов`, `Старое восстановление жизненного цикла` и `Запись диагностического журнала (по умолчанию выкл.)`.
 
 Файлы в `/data/data/com.ports1de.waylith/files/game/`: `.snap` (`auto`/`always`/`off`), `.tips` (`park`/`suppress`/`off`), `.pick` (`exact`/`port`), `.diag`, `.notoggle`; они читаются один раз при запуске. `.diag` — явное принудительное включение журнала и зеркалирования в консоль для CI/диагностики на устройстве; обычный запуск без него и с выключенным переключателем не создаёт файл журнала.
 
 ### Проверка и ограничения
 
-- `ci` проверяет сборку, Harmony-пробы, логические тесты, статические утверждения и реальные контракты `PortUI`/`RimWorld`/`UnityStubs`/`Assembly-CSharp` для 0.0.47.
-- `headless` использует реальные сборки 0.0.47 из `ci/deps/` (только для CI), явно создаёт `agenttouchfix.diag` для включения файлового журнала, загружает мод и проверяет стартовые маркеры, `TouchSignal`, явный маркер `N/A` для восстановления жестов и разрешение целей; на штатном CoreCLR ошибки Harmony detour классифицируются как известное ограничение. Для Android-only слоя `WaylithClr` используются документированные no-op shims из `ci/headlessshim/`, поэтому этот слой не проверяется headless.
+- `ci` проверяет сборку, Harmony-пробы, тест политики владения контекстным меню, логические тесты, статические утверждения и реальные контракты `PortUI`/`RimWorld`/`UnityStubs`/`Assembly-CSharp` для 0.0.47, включая `FloatMenu`/`FloatMenuMap` и очередь PortUI.
+- `headless` использует реальные сборки 0.0.47 из `ci/deps/` (только для CI), явно создаёт `agenttouchfix.diag` для включения файлового журнала, загружает мод и проверяет стартовые маркеры, `TouchSignal`, явный маркер `N/A` для восстановления жестов и попытки разрешения целей `FloatMenu`/`MobileTouchInput.Process`; на штатном CoreCLR ошибки Harmony detour классифицируются как известное ограничение. Для Android-only слоя `WaylithClr` используются документированные no-op shims из `ci/headlessshim/`, поэтому этот слой не проверяется headless.
 - Перед релизом нужна проверка на Android-устройстве: базовый запуск, только мод, диагностика, комбинация и продакшн-набор модов; проверить фокус, нативное поведение двух пальцев и отображение `N/A`, подсказки, выбор, флажки, IME, отсутствие нативных падений и ANR. После явного включения журнала в журнале устройства должны быть строки `TouchSignal observed: <Name>` для реально выполненных сигналов, доказывающие работу внешнего входа `MobileTouchInput.Enqueue`. Реальное выполнение Harmony-патчей и Android-инъекций остаётся обязательным device gate.
 - Восстановление после двух пальцев в 0.0.47 не реализовано; переключатель намеренно показывает `N/A`, пока не появится реальная управляемая точка подключения.
 - Измерения, классическое сенсорное управление и жесты тремя и более пальцами покрыты не полностью. Ограничение одного слота нативного указателя сохраняется.

@@ -3,9 +3,9 @@
   <name>WTIO Unified Touch Fix</name>
   <author>SleepSheepQwQ (original AgentTouchFix; WTIO adaptation)</author>
   <packageId>sleepsheep.waylith.wtio</packageId>
-  <modVersion>1.26.1</modVersion>
+  <modVersion>1.27.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Unified runtime touch fixes for RimWorld 1.7 on Waylith 0.0.47. Includes developer-tool touch input, tooltip and cursor release, exact selection, checkbox and optional IME recovery. Multi-touch/pointer recovery is N/A on 0.0.47 because its carry-over TouchGestureEngine has no managed caller; the legacy RwHost path remains supported. Experimental IME and diagnostic file logging are disabled by default. Disable original AgentTouchFix and standalone WTIO modules before use.</description>
+  <description>Unified runtime touch fixes for RimWorld 1.7 on Waylith 0.0.47. Includes developer-tool touch input, context-menu placement and input isolation, tooltip and cursor release, exact selection, checkbox and optional IME recovery. Multi-touch/pointer recovery is N/A on 0.0.47 because its carry-over TouchGestureEngine has no managed caller; the legacy RwHost path remains supported. Experimental IME and diagnostic file logging are disabled by default. Disable original AgentTouchFix and standalone WTIO modules before use.</description>
 </ModMetaData>
