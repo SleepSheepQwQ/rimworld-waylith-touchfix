@@ -39,6 +39,9 @@ decompile RimWorldWaylith.WindowInputBridge RimWorld.dll WindowInputBridge.cs
 decompile Verse.TooltipHandler Assembly-CSharp.dll TooltipHandler.cs
 decompile RimWorldWaylith.Bootstrap RimWorld.dll Bootstrap.cs
 decompile UnityStubs.ModLoadingHooks UnityStubs.dll ModLoadingHooks.cs
+decompile Verse.FloatMenu Assembly-CSharp.dll FloatMenu.cs
+decompile Verse.Window Assembly-CSharp.dll Window.cs
+decompile Verse.WindowStack Assembly-CSharp.dll WindowStack.cs
 
 # Preserve the real managed callers and references for the 0.0.47 touch chain.
 # Large Assembly-CSharp is recorded as an assembly hit only; the touch UI lives in
