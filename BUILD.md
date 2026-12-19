@@ -10,7 +10,7 @@ Current build and verification record for the Waylith 0.0.47 port. Historical v5
 | packageId | `sleepsheep.waylith.wtio` |
 | Project | `mod/AgentTouchFix.csproj` (legacy project filename) |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
-| Version | `1.27.1` |
+| Version | `1.27.2` |
 | Target | RimWorld 1.7 / Waylith Android `0.0.47` (`com.ports1de.waylith`) |
 | License | MIT |
 
@@ -25,7 +25,7 @@ The source namespace remains `AgentTouchFix` internally, and the `agenttouchfix.
 - `MobileTouchInput.Enqueue` signals drive tooltip/cursor state: `Cursor` begins a touch, drag/pan/scroll/tool movement marks it non-stationary, final signals release, and only a stationary 500 ms hold allows a tooltip.
 - Precise selection filters only real selection taps. Developer-tool snapping and building double-tap enter an unfiltered candidate query, so PortUI's radius proposals remain available before their own footprint/16 dp rules are applied.
 - The tooltip and cursor-parking path uses `UnityEngine.InputSystem.InputSystem.QueueMouseMove(Vector2)` on 0.0.47, with a legacy `RwHost.Native.glfwAndroidPushCursorPos` fallback for older builds.
-- `Verse.FloatMenu.SetInitialSizeAndPosition` normally places a menu from `UI.MousePositionOnUIInverted`, while `UpdateBaseColor` closes it when the cursor is more than 95 px away. Touch menus now compute their rect from the latest finger point through `TouchMenuPlacement` (vanilla 4 px shift and screen clamp), set `vanishIfMouseDistant=false`, and keep cursor parking deferred until `MobileTouchInput.Process` completes and no menu owns input.
+- `Verse.FloatMenu.SetInitialSizeAndPosition` normally places a menu from `UI.MousePositionOnUIInverted`, while `UpdateBaseColor` closes it when the cursor is more than 95 px away. Touch menus now compute their rect directly from the latest finger point through `TouchMenuPlacement` (vanilla 4 px shift and screen clamp) and set `vanishIfMouseDistant=false`; independent tooltip cursor parking can no longer move or close the menu. This is controlled by its own `menuPlacementFixEnabled` setting, separate from `touchUiFixEnabled`.
 - Vanilla `FloatMenu` and `MainTabWindow` deliberately leave `Window.absorbInputAroundWindow` false, while `MobileTouchInput.Process` is the only map-input path that tests that flag. The touch-UI guard stores the first absolute point of each queued batch off-thread, hit-tests it on the main thread against active/recent `Window.windowRect` and `LegacyMobileControls.UiRegions()`, and also tracks `FloatMenu.DoWindowContents` / `FloatMenu.PreOptionChosen`. When UI owns the gesture it drains PortUI's locked pending queue before `Process`; defensive Tap/QuickOrderWheel prefixes cover queue-contract drift. Vanilla window transparency, bottom-bar handling and click-outside behavior are unchanged.
 - `RwHost.MainActivity` mouse/key lifecycle patches are installed only when `RwHost` is present. The settings UI shows those legacy switches as `N/A` / `不可用` / `Н/Д` on 0.0.47 because `WindowInputBridge.OnFocusChanged` calls `InputSystem.ResetAllInput()` upstream.
 - The in-game settings UI uses RimWorld Keyed translations via `.Translate()` and follows the game language: English, Simplified Chinese, and Russian are shipped under `Languages/`, and other languages fall back to English.

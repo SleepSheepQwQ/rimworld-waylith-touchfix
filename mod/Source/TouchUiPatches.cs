@@ -159,7 +159,9 @@ namespace AgentTouchFix
         /// </summary>
         internal static void ObserveQueuedTouch(int signal, float x, float y)
         {
-            if (!TouchFixSettingsMod.TouchUiFixEnabled) return;
+            if (!TouchFixSettingsMod.TouchUiFixEnabled
+                && !TouchFixSettingsMod.MenuPlacementFixEnabled)
+                return;
             if (!TouchSignals.HasAbsolutePosition(signal)) return;
             if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y)) return;
 
@@ -199,7 +201,7 @@ namespace AgentTouchFix
         /// </summary>
         internal static bool FloatMenuPlacement_Prefix(FloatMenu __instance)
         {
-            if (!TouchFixSettingsMod.TouchUiFixEnabled || __instance == null) return true;
+            if (!TouchFixSettingsMod.MenuPlacementFixEnabled || __instance == null) return true;
 
             float rawX, rawY;
             if (!TryGetRecentTouch(out rawX, out rawY)) return true;
@@ -246,7 +248,7 @@ namespace AgentTouchFix
             {
                 havePoint = BatchPolicy.Consume(out x, out y);
             }
-            bool uiOwns = havePoint && IsUiPoint(x, y);
+            bool uiOwns = TouchFixSettingsMod.TouchUiFixEnabled && havePoint && IsUiPoint(x, y);
 
             if (!menuOwns && !uiOwns)
             {
@@ -275,7 +277,6 @@ namespace AgentTouchFix
         internal static void MobileTouchProcess_Postfix()
         {
             _fallbackBlock = false;
-            CursorPark.ApplyPending();
         }
 
         private static bool IsUiPoint(float rawX, float rawY)

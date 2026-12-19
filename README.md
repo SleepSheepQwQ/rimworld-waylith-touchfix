@@ -1,6 +1,6 @@
 # WTIO Unified Touch Fix
 
-Runtime Harmony repair layer for **RimWorld 1.7** on **Waylith Android 0.0.47**. Current package: **1.27.1**. Runtime-only; no game DLL is replaced, and file logging is off by default.
+Runtime Harmony repair layer for **RimWorld 1.7** on **Waylith Android 0.0.47**. Current package: **1.27.2**. Runtime-only; no game DLL is replaced, and file logging is off by default.
 
 ### Call chain and fix points
 
@@ -22,7 +22,7 @@ Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
 
 ### Status
 
-- Target line: Waylith 0.0.47; version `1.27.1`.
+- Target line: Waylith 0.0.47; version `1.27.2`.
 - The always-on `ci` workflow builds the mod, runs pure-logic and host-assertion checks, and runs `contract-0047` against the real 0.0.47 DLLs.
 - The `headless` workflow boots the real managed host with the mod enabled and checks mod loading and target resolution. Stock CoreCLR does not support MonoMod detours, so actual Harmony patch execution still needs a device.
 - Real-device interaction testing is the final acceptance gate before a release. Do not treat the headless host as a device result.
@@ -35,7 +35,7 @@ Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
 | packageId | `sleepsheep.waylith.wtio` |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
 | Target | RimWorld 1.7, Waylith Android port `0.0.47` (`com.ports1de.waylith`) |
-| Version | `1.27.1` |
+| Version | `1.27.2` |
 | Build | .NET SDK 10, GitHub Actions |
 | License | MIT ([LICENSE](LICENSE)) |
 
@@ -55,7 +55,7 @@ Enable the mod and restart the game. Disable the original AgentTouchFix and any 
 
 1. **Developer tools respond to touch** — the tapped cell and position are pinned for the armed tool, long press disarms it, and same-frame double firing is blocked.
 2. **Legacy two-finger gesture recovery** — the old `RwHost` engine leaves `state = Ignore` in `SecondUp`, so the mod keeps that marker and re-arms the remaining finger as a pan on its next `Move`. Waylith 0.0.47's `PortUI.dll` instead contains an unreferenced `Ports1de.TouchGestureEngine` and receives semantic signals through `MobileTouchInput.Enqueue`; patching that dead copy would be a false fix, so the switch is `N/A` on 0.0.47.
-3. **Tooltip and cursor release** — tooltips are suppressed after a tap, movement keeps a gesture suppressed instead of being mistaken for a hold, and only a stationary 500 ms hold allows the tip. Cursor parking is deferred until PortUI has interpreted the gesture and no touch `FloatMenu` owns input.
+3. **Tooltip and cursor release** — tooltips are suppressed after a tap, movement keeps a gesture suppressed instead of being mistaken for a hold, and only a stationary 500 ms hold allows the tip. Final gesture ends park the virtual cursor off screen; touch menu placement no longer depends on that cursor.
 4. **Touch menus and UI click-through** — touch-originated `FloatMenu` instances are placed from the latest finger point with vanilla offset/clamping, and cursor-distance auto-close cannot collapse them. Live/recent `Window` rects and PortUI UI regions prevent taps on menus, Architect/Animals, bottom-bar buttons or gizmos from being replayed on the map. Native menu transitions, including opening a material-selection menu, remain untouched.
 5. **Precise entity selection** — enabled by default. A tap on an empty cell skips PortUI's 5×5 / 28.8 px radius search and stays on the tapped cell. The optional `.pick` file can override the mode to `port`.
 6. **Checkbox interaction fix** — swallows the port's phantom second press that makes checkboxes snap back.
@@ -75,7 +75,8 @@ The in-game settings UI follows the game language and ships with English, Simpli
 | Checkbox interaction fix | ON | Shows N/A if `Verse.Widgets.ToggleInvisibleDraggable` is absent |
 | Experimental IME text recovery (restart required) | OFF | Requires a restart; compiled by default |
 | Tooltip suppression / cursor parking | ON | `park` mode is the default |
-| Touch UI click-through and context-menu isolation | ON | Uses vanilla UI hit areas and `FloatMenu` placement; drops matching map commands instead of clicking through |
+| Touch UI click-through protection | ON | Hit-tests live/recent `Window` rects and PortUI UI regions; drops matching map commands |
+| Touch menu placement and stable opening | ON | Anchors touch `FloatMenu` instances to the finger point; prevents cursor-distance auto-close |
 | Multi-touch / pointer recovery | ON / N/A | Legacy `RwHost` only; N/A on 0.0.47 because its `PortUI` engine has no managed caller |
 | Developer tool touch input | ON | Developer-tool tap and long-press handling |
 | Building double-tap selection | ON | 400 ms double-tap window |
@@ -135,7 +136,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 
 ### 状态
 
-- 当前目标线：Waylith 0.0.47；版本 `1.27.1`。
+- 当前目标线：Waylith 0.0.47；版本 `1.27.2`。
 - 常驻 `ci` 工作流负责构建、纯逻辑探针、宿主静态断言，以及 `contract-0047` 对真实 0.0.47 DLL 的类型和签名契约检查。
 - `headless` 工作流会在真实托管游戏宿主中加载本模组，检查模组加载与目标解析。stock CoreCLR 不支持 MonoMod detour，实际 Harmony 补丁执行仍需要真机验证。
 - 发布前仍必须在真实 Android 设备上完成交互矩阵验证，不能把无头宿主结果当作设备结果。
@@ -148,7 +149,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 | packageId | `sleepsheep.waylith.wtio` |
 | 程序集 | `WTIOUnifiedTouchFix.dll` |
 | 目标 | RimWorld 1.7，Waylith Android 移植版 `0.0.47`（`com.ports1de.waylith`） |
-| 版本 | `1.27.1` |
+| 版本 | `1.27.2` |
 | 构建 | .NET SDK 10，GitHub Actions |
 | 许可 | MIT（[LICENSE](LICENSE)） |
 
@@ -168,7 +169,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 1. **开发者工具支持触控**——工具会使用点击的格子和地图位置，长按卸下工具，并防止同帧重复触发。
 2. **旧版 `RwHost` 双指手势恢复**——旧引擎在 `SecondUp` 后停留在 `state = Ignore`，模组保留这个标记并在下一次 `Move` 时把剩余手指重新挂成 pan。Waylith 0.0.47 的 `PortUI.dll` 里虽然有同名 `Ports1de.TouchGestureEngine`，但没有任何托管调用方，语义信号实际通过 `MobileTouchInput.Enqueue` 从外部送入；给无调用方的副本打补丁属于假修复，所以该开关在 0.0.47 上明确显示 `N/A`。
-3. **提示框与光标释放**——点击后抑制提示框；发生拖动/平移等移动时会保持抑制，不会被误判为长按；只有静止按住 500 ms 才允许显示。光标停车会延后到 PortUI 处理完手势且没有触控 `FloatMenu` 占用输入之后。
+3. **提示框与光标释放**——点击后抑制提示框；发生拖动/平移等移动时会保持抑制，不会被误判为长按；只有静止按住 500 ms 才允许显示。手势结束后会把虚拟光标移出屏幕；触控菜单定位不再依赖该光标。
 4. **触控菜单与界面防穿透**——触控打开的 `FloatMenu` 直接按最近手指坐标定位，并使用原版的 4 px 偏移和屏幕边界限制；触控菜单不再因虚拟光标距离而自动收起。当前/刚绘制的 `Window` 矩形与 PortUI UI 区域共同阻止菜单、建筑/动物面板、底栏按钮和 gizmo 的点击穿透到地图；包括材料选择菜单在内的原生菜单切换流程保持不变。
 5. **精确实体选择**——默认开启。点击空格子时跳过 PortUI 的 5×5 / 28.8 px 搜索，停留在实际点击格。可用 `.pick` 文件强制切回 `port`。
 6. **复选框修复**——吞掉移植层重复发送的第二次按下，避免复选框自己弹回。
@@ -185,7 +186,8 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 | 设置项 | 状态 | 说明 |
 |---|---|---|
-| 触控界面防穿透与弹出菜单修复 | 开 | 按原版 UI 命中区域与 `FloatMenu` 定位处理；丢弃同一次触控对应的地图命令 |
+| 触控界面防穿透 | 开 | 检查当前/刚绘制的 `Window` 与 PortUI UI 区域；丢弃同一次触控对应的地图命令 |
+| 触控菜单定位与防误关闭 | 开 | 按最近手指坐标定位触控 `FloatMenu`；阻止虚拟光标距离造成误关闭 |
 | 复选框交互修复 | 开 | 目标不存在时显示“不可用” |
 | 实验性输入法文本恢复（需重启） | 关 | 需要重启；默认编译进程序集 |
 | 提示框抑制与光标停车 | 开 | 默认 `park` |
@@ -248,7 +250,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 
 ### Статус
 
-- Целевая линия: Waylith 0.0.47; версия `1.27.1`.
+- Целевая линия: Waylith 0.0.47; версия `1.27.2`.
 - Постоянный workflow `ci` собирает мод, запускает логические проверки, статические проверки хоста и `contract-0047` по реальным DLL 0.0.47.
 - Workflow `headless` загружает мод в реальном управляемом хосте и проверяет загрузку мода и разрешение целей. На штатном CoreCLR нет MonoMod detour, поэтому выполнение Harmony-патчей всё ещё требует устройства.
 - Перед релизом обязательно тестирование на реальном Android-устройстве: результаты headless не доказывают поведение на устройстве.
@@ -261,7 +263,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 | packageId | `sleepsheep.waylith.wtio` |
 | Сборка | `WTIOUnifiedTouchFix.dll` |
 | Цель | RimWorld 1.7, Waylith Android `0.0.47` (`com.ports1de.waylith`) |
-| Версия | `1.27.1` |
+| Версия | `1.27.2` |
 | Лицензия | MIT ([LICENSE](LICENSE)) |
 
 Распакуйте `WTIOUnifiedTouchFix.zip` в `Mods/`:
@@ -278,7 +280,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 1. **Инструменты разработчика:** касание запускает выбранный инструмент, долгое нажатие снимает его, подавляется повторный запуск в том же кадре.
 2. **Восстановление после двух пальцев (только старый `RwHost`):** старое ядро оставляет `state = Ignore` после `SecondUp`, поэтому мод сохраняет маркер и при следующем `Move` снова включает оставшийся палец как pan. В Waylith 0.0.47 в `PortUI.dll` есть неиспользуемая копия `Ports1de.TouchGestureEngine` без управляемых вызовов, а семантические сигналы поступают через `MobileTouchInput.Enqueue` из внешнего контура; патчить мёртвую копию было бы ложным исправлением, поэтому переключатель в 0.0.47 явно показывает `N/A`.
-3. **Подсказки и курсор:** подсказки подавляются после касания; перемещение остаётся подавленным; только неподвижное удержание 500 мс показывает подсказку. Парковка курсора отложена до завершения обработки жеста PortUI и закрытия сенсорного `FloatMenu`.
+3. **Подсказки и курсор:** подсказки подавляются после касания; перемещение остаётся подавленным; только неподвижное удержание 500 мс показывает подсказку. После жеста виртуальный курсор уводится за экран; размещение сенсорных меню больше от него не зависит.
 4. **Сенсорные меню и защита от проникновения ввода:** `FloatMenu`, открытый касанием, размещается по последней точке пальца с исходным смещением 4 px и ограничением экрана; автозакрытие по расстоянию курсора отключено. Проверка активных/недавних `Window` и областей PortUI не позволяет нажатиям на меню, Architect/Animals, нижнюю панель и gizmo повторяться на карте. Штатные переходы меню, включая открытие выбора материала, не изменяются.
 5. **Точный выбор:** по умолчанию пропускается поиск PortUI в радиусе 28,8 px; файл `.pick` может вернуть режим `port`.
 6. **Флажки:** подавляется фантомное второе нажатие, из-за которого флажок отскакивал.
@@ -291,7 +293,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 
 ### Настройки
 
-Интерфейс настроек автоматически следует языку игры; включены английский, упрощённый китайский и русский переводы, а для остальных языков используется английский. В русской локали категория называется **Mod settings → WTIO — единое исправление сенсорного ввода**, кнопки показывают `Вкл` / `Выкл` / `Н/Д`. Доступны: `Исправление флажков`, `Экспериментальное восстановление текста IME (нужен перезапуск)`, `Подавление подсказок / парковка курсора`, `Защита сенсорного интерфейса и контекстных меню`, `Мультитач / восстановление указателя` (в 0.0.47 — `Н/Д`), `Инструменты разработчика`, `Двойное нажатие по постройкам`, `Старое освобождение кнопок мыши`, `Точный выбор объектов`, `Старое восстановление жизненного цикла` и `Запись диагностического журнала (по умолчанию выкл.)`.
+Интерфейс настроек автоматически следует языку игры; включены английский, упрощённый китайский и русский переводы, а для остальных языков используется английский. В русской локали категория называется **Mod settings → WTIO — единое исправление сенсорного ввода**, кнопки показывают `Вкл` / `Выкл` / `Н/Д`. Доступны: `Исправление флажков`, `Экспериментальное восстановление текста IME (нужен перезапуск)`, `Подавление подсказок / парковка курсора`, `Защита сенсорного интерфейса от проникновения ввода`, `Размещение сенсорных меню и защита от автозакрытия`, `Мультитач / восстановление указателя` (в 0.0.47 — `Н/Д`), `Инструменты разработчика`, `Двойное нажатие по постройкам`, `Старое освобождение кнопок мыши`, `Точный выбор объектов`, `Старое восстановление жизненного цикла` и `Запись диагностического журнала (по умолчанию выкл.)`.
 
 Файлы в `/data/data/com.ports1de.waylith/files/game/`: `.snap` (`auto`/`always`/`off`), `.tips` (`park`/`suppress`/`off`), `.pick` (`exact`/`port`), `.diag`, `.notoggle`; они читаются один раз при запуске. `.diag` — явное принудительное включение журнала и зеркалирования в консоль для CI/диагностики на устройстве; обычный запуск без него и с выключенным переключателем не создаёт файл журнала.
 

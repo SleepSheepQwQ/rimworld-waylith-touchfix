@@ -9,6 +9,7 @@ namespace AgentTouchFix
         public volatile bool textFixEnabled = false;
         public volatile bool tooltipFixEnabled = true;
         public volatile bool touchUiFixEnabled = true;
+        public volatile bool menuPlacementFixEnabled = true;
         public volatile bool gestureFixEnabled = true;
         public volatile bool devFixEnabled = true;
         public volatile bool doubleTapEnabled = true;
@@ -34,6 +35,10 @@ namespace AgentTouchFix
             bool touchUiFixEnabledValue = touchUiFixEnabled;
             Scribe_Values.Look(ref touchUiFixEnabledValue, "touchUiFixEnabled", true);
             touchUiFixEnabled = touchUiFixEnabledValue;
+
+            bool menuPlacementFixEnabledValue = menuPlacementFixEnabled;
+            Scribe_Values.Look(ref menuPlacementFixEnabledValue, "menuPlacementFixEnabled", true);
+            menuPlacementFixEnabled = menuPlacementFixEnabledValue;
 
             bool gestureFixEnabledValue = gestureFixEnabled;
             Scribe_Values.Look(ref gestureFixEnabledValue, "gestureFixEnabled", true);
@@ -63,6 +68,7 @@ namespace AgentTouchFix
         internal static bool TextFixActive;
         internal static bool TooltipFixEnabled => settings == null || settings.tooltipFixEnabled;
         internal static bool TouchUiFixEnabled => settings == null || settings.touchUiFixEnabled;
+        internal static bool MenuPlacementFixEnabled => settings == null || settings.menuPlacementFixEnabled;
         internal static bool GestureFixEnabled => settings == null || settings.gestureFixEnabled;
         internal static bool DevFixEnabled => settings == null || settings.devFixEnabled;
         internal static bool DoubleTapEnabled => settings == null || settings.doubleTapEnabled;
@@ -109,6 +115,13 @@ namespace AgentTouchFix
                 WriteSettings();
             }
             y += h + 3f;
+            if (DrawSwitch(new Rect(x, y, w, h), "WTIO_Settings_MenuPlacement".Translate(), MenuPlacementFixEnabled))
+            {
+                settings.menuPlacementFixEnabled = !settings.menuPlacementFixEnabled;
+                WriteSettings();
+            }
+            y += h + 3f;
+
             if (DrawSwitch(new Rect(x, y, w, h), "WTIO_Settings_Gesture".Translate(), GestureFixEnabled, PointerPatches.Available))
             {
                 settings.gestureFixEnabled = !settings.gestureFixEnabled;

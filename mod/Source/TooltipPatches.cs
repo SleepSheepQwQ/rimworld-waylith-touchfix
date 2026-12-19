@@ -446,8 +446,6 @@ namespace AgentTouchFix
         private static int _lastFrame = int.MinValue;
         private static long _parks;
         private static long _lastLogMs = -100000L;
-        private static bool _pending;
-        private static string _pendingReason;
 
         internal static long Parks { get { return _parks; } }
 
@@ -579,48 +577,10 @@ namespace AgentTouchFix
             }
         }
 
-        /// <summary>
-        /// Queue parking for after PortUI has interpreted the gesture. Parking from Enqueue is too
-        /// early on 0.0.47: a Context/Tap can create a FloatMenu on the next GUI pass, and vanilla
-        /// FloatMenu.SetInitialSizeAndPosition reads the virtual cursor to place the menu. Moving
-        /// it to (-1,-1) first puts the menu in the bottom-left corner (and makes its distance-fade
-        /// logic close it immediately).
-        ///
-        /// MobileTouchInput.Process's postfix applies the pending park only when no touch menu owns
-        /// input, so menus keep the real finger position for their entire lifetime.
-        /// </summary>
+        /// <summary>Park the virtual cursor after a gesture that ends the map interaction.</summary>
         internal static void OnSignal(int signal)
         {
-            if (!TouchSignals.IsFinalGestureEnd(signal)) return;
-            if (TouchFixSettingsMod.TouchUiFixEnabled)
-                RequestPark("touch gesture ended");
-            else
-                ParkOnce("touch gesture ended"); // option disabled: preserve the old ordering
-        }
-
-        internal static void RequestPark(string reason)
-        {
-            _pending = true;
-            _pendingReason = reason;
-        }
-
-        /// <summary>Apply the deferred park once PortUI has consumed the gesture and no menu is open.</summary>
-        internal static void ApplyPending()
-        {
-            if (!_pending) return;
-            if (!TouchFixSettingsMod.TooltipFixEnabled || TipMode.Mode != TipMode.Park)
-            {
-                _pending = false;
-                _pendingReason = null;
-                return;
-            }
-
-            if (TouchUiPatches.OwnsTouch()) return;
-
-            string reason = _pendingReason;
-            _pending = false;
-            _pendingReason = null;
-            ParkOnce(reason);
+            if (TouchSignals.IsFinalGestureEnd(signal)) ParkOnce("touch gesture ended");
         }
 
         /// <summary>

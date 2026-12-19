@@ -4,7 +4,8 @@
   <WTIO_Settings_Checkbox>Исправление флажков</WTIO_Settings_Checkbox>
   <WTIO_Settings_IME>Экспериментальное восстановление текста IME (нужен перезапуск)</WTIO_Settings_IME>
   <WTIO_Settings_Tooltip>Подавление подсказок / парковка курсора</WTIO_Settings_Tooltip>
-  <WTIO_Settings_TouchUi>Защита сенсорного интерфейса и контекстных меню</WTIO_Settings_TouchUi>
+  <WTIO_Settings_TouchUi>Защита сенсорного интерфейса от проникновения ввода</WTIO_Settings_TouchUi>
+  <WTIO_Settings_MenuPlacement>Размещение сенсорных меню и защита от автозакрытия</WTIO_Settings_MenuPlacement>
   <WTIO_Settings_Gesture>Мультитач / восстановление указателя</WTIO_Settings_Gesture>
   <WTIO_Settings_Developer>Инструменты разработчика</WTIO_Settings_Developer>
   <WTIO_Settings_DoubleTap>Двойное нажатие по постройкам</WTIO_Settings_DoubleTap>
