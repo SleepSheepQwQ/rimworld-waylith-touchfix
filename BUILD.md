@@ -10,7 +10,7 @@ Current build and verification record for the Waylith 0.0.47 port. Historical v5
 | packageId | `sleepsheep.waylith.wtio` |
 | Project | `mod/AgentTouchFix.csproj` (legacy project filename) |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
-| Version | `1.26.0` |
+| Version | `1.26.1` |
 | Target | RimWorld 1.7 / Waylith Android `0.0.47` (`com.ports1de.waylith`) |
 | License | MIT |
 
@@ -27,6 +27,7 @@ The source namespace remains `AgentTouchFix` internally, and the `agenttouchfix.
 - The tooltip and cursor-parking path uses `UnityEngine.InputSystem.InputSystem.QueueMouseMove(Vector2)` on 0.0.47, with a legacy `RwHost.Native.glfwAndroidPushCursorPos` fallback for older builds.
 - `RwHost.MainActivity` mouse/key lifecycle patches are installed only when `RwHost` is present. The settings UI shows those legacy switches as `N/A` / `不可用` / `Н/Д` on 0.0.47 because `WindowInputBridge.OnFocusChanged` calls `InputSystem.ResetAllInput()` upstream.
 - The in-game settings UI uses RimWorld Keyed translations via `.Translate()` and follows the game language: English, Simplified Chinese, and Russian are shipped under `Languages/`, and other languages fall back to English.
+- Diagnostic file logging is off by default. The persistent Mod settings switch opens both rotating writers explicitly; while off, the mod creates no log file and performs no file-log writes. `agenttouchfix.diag` is the explicit CI/device override that additionally mirrors info lines to RimWorld's console. Only a genuine bootstrap patch failure still calls `Verse.Log.Error` once.
 - No texture/memory governor or icon/glyph patches are installed. The CI guard rejects those strings from the produced mod DLL.
 
 ## Build
@@ -65,7 +66,7 @@ The workflow:
 
 1. builds the mod and installs it under `run/Mods/sleepsheep.waylith.wtio`;
 2. adds `sleepsheep.waylith.wtio` to the deterministic `ModsConfig.xml`;
-3. boots the real host with `-QuitAfterBoot -Verbose`;
+3. creates `agenttouchfix.diag` explicitly and boots the real host with `-QuitAfterBoot -Verbose`; ordinary builds do not write that file or create a log while the switch is off;
 4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and target resolution in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
 5. restores the vanilla config and runs the existing icon scenario.
 
@@ -95,7 +96,7 @@ Before marking a release ready, run on a real Android device and record:
 - exact APK/mod artifact SHA-256, source commit, device model/Android/ABI, and active mod order;
 - base game, mod-only, diagnostic-only, mod+diagnostic, and production mod-set cold starts;
 - native two-finger gesture behavior and the explicit `N/A` presentation, tooltip hold/release, exact selection, developer-tool touch, checkbox interaction, IME, and focus-loss behavior;
-- `agenttouchfix.log` must contain `TouchSignal observed: <Name>` lines for the signals exercised, proving the external `MobileTouchInput.Enqueue` bridge is actually live on the device;
+- after enabling the settings switch or creating `agenttouchfix.diag`, `agenttouchfix.log` must contain `TouchSignal observed: <Name>` lines for the signals exercised, proving the external `MobileTouchInput.Enqueue` bridge is actually live on the device;
 - native crash/tombstone/logcat absence and an explicit negative control showing the gate can fail.
 
 Until that evidence exists, the device boundary remains **unverified**.

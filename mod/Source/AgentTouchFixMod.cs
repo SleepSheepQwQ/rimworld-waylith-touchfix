@@ -11,50 +11,138 @@ namespace AgentTouchFix
     {
         internal const string P = "[WTIO] ";
 
-        // v5: the mod is silent by default. Everything goes to this file only - Verse.Log.Warning /
-        // Verse.Log.Error open the in-game "there were errors" dialog, and Log.Message spams the
-        // console, so neither is called unless the user opts in (see DiagOn below).
+        // v1.26.1: normal operation is silent. File diagnostics are opt-in through Mod settings,
+        // or forced with agenttouchfix.diag for CI/device investigation. Verse.Log.Warning /
+        // Verse.Log.Error open the in-game "there were errors" dialog, so only the one-time
+        // bootstrap failure in ErrOnce reaches the game console.
         internal const string LogPath = "/data/data/com.ports1de.waylith/files/game/agenttouchfix.log";
-        // v13: also mirror every line to an external, shell-readable path so the fix can be
-        // verified from Termux (rish) without the user touching anything in-game.
+        // Best-effort, shell-readable copy for diagnostics. It follows the same opt-in rule and
+        // rotates independently, so enabling logging can never create an unbounded file.
         internal const string ExternalLogPath = "/sdcard/Download/agenttouchfix.log";
         internal const string DiagFlagPath = "/data/data/com.ports1de.waylith/files/game/agenttouchfix.diag";
         // v20: kill switch - if this file exists, the checkbox snap-back fix is NOT registered (isolate crash).
         internal const string ToggleKillPath = "/data/data/com.ports1de.waylith/files/game/agenttouchfix.notoggle";
 
-        // 0 = off, 1 = on, -1 = not read yet (read exactly once, from Bootstrap).
-        private static int _diagState = -1;
+        // -1 = not read yet, 0 = absent, 1 = present. Read once during Bootstrap.
+        private static int _diagFlag = -1;
         private static bool _errLogged;
-
-        // --- file sink ---------------------------------------------------------
-        // One long-lived handle (FileMode.Append + FileShare.ReadWrite) with a reused StreamWriter,
-        // so a line costs a write instead of an open/close pair. FileShare.ReadWrite keeps the log
-        // readable with run-as/adb while the game is running.
-        private const long MaxLogBytes = 1024L * 1024L;   // rotate at 1 MB
-        private const int CheckEveryWrites = 200;         // ... checked at most this often ...
-        private const int CheckEveryMs = 30000;           // ... or once per 30 s, whichever comes first
         private static readonly object _lock = new object();
-        private static FileStream _fs;
-        private static StreamWriter _w;
-        private static int _writes;
-        private static int _lastCheckTick = int.MinValue / 2;
+        private static readonly RollingLogFile PrimaryLog = new RollingLogFile(LogPath);
+        private static readonly RollingLogFile MirrorLog = new RollingLogFile(ExternalLogPath);
 
         /// <summary>
-        /// True when files/game/agenttouchfix.diag exists. Read once per process (Bootstrap calls
-        /// ReadDiagFlag); the lazy path here is only a safety net. When false the diagnostics do
-        /// nothing at all - no Verse.Log, not even a file line.
+        /// One append-only stream with a 1 MiB rotation cap. FileShare.ReadWrite keeps the active
+        /// log readable while the game is running, including through adb/run-as on Android.
         /// </summary>
-        internal static bool DiagOn
+        private sealed class RollingLogFile
+        {
+            private const long MaxBytes = 1024L * 1024L;
+            private const int CheckEveryWrites = 200;
+            private const long CheckEveryMs = 30000L;
+
+            private readonly string _path;
+            private FileStream _stream;
+            private StreamWriter _writer;
+            private int _writes;
+            private long _lastCheckMs;
+
+            internal RollingLogFile(string path)
+            {
+                _path = path;
+            }
+
+            private StreamWriter Writer()
+            {
+                if (_writer != null) return _writer;
+                try
+                {
+                    _stream = new FileStream(_path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+                    _writer = new StreamWriter(_stream);
+                    _writer.AutoFlush = false;
+                    return _writer;
+                }
+                catch
+                {
+                    Close();
+                    return null;
+                }
+            }
+
+            internal void Close()
+            {
+                try { if (_writer != null) _writer.Flush(); } catch { }
+                try { if (_writer != null) _writer.Dispose(); } catch { }
+                try { if (_stream != null) _stream.Dispose(); } catch { }
+                _writer = null;
+                _stream = null;
+            }
+
+            private void MaybeRotate()
+            {
+                long now = Environment.TickCount64;
+                bool everyWrites = _writes > 0 && (_writes % CheckEveryWrites) == 0;
+                if (!everyWrites && _lastCheckMs != 0L && now - _lastCheckMs < CheckEveryMs) return;
+                _lastCheckMs = now == 0L ? 1L : now;
+
+                long len;
+                try
+                {
+                    FileInfo fi = new FileInfo(_path);
+                    len = fi.Exists ? fi.Length : 0L;
+                }
+                catch { return; }
+                if (len < MaxBytes) return;
+
+                Close();
+                try
+                {
+                    string bak = _path + ".1";
+                    if (File.Exists(bak)) File.Delete(bak);
+                    if (File.Exists(_path)) File.Move(_path, bak);
+                }
+                catch { }
+            }
+
+            internal void Write(string line)
+            {
+                try
+                {
+                    StreamWriter w = Writer();
+                    if (w == null) return;
+                    w.WriteLine(line);
+                    w.Flush();
+                    _writes++;
+                    MaybeRotate();
+                }
+                catch { Close(); }
+            }
+        }
+
+        /// <summary>
+        /// True when agenttouchfix.diag exists. The file is an explicit operator override: it
+        /// forces logging on, adds Log.Message mirroring, and is used by CI/device evidence runs.
+        /// </summary>
+        private static bool DiagFlagOn
         {
             get
             {
-                int s = _diagState;
-                if (s >= 0) return s == 1;
+                int state = _diagFlag;
+                if (state >= 0) return state == 1;
                 bool on = false;
                 try { on = File.Exists(DiagFlagPath); } catch { }
-                _diagState = on ? 1 : 0;
+                _diagFlag = on ? 1 : 0;
                 return on;
             }
+        }
+
+        /// <summary>
+        /// File logging is off by default and follows the persistent Mod settings switch. The
+        /// agenttouchfix.diag override keeps headless/device evidence reproducible without
+        /// making ordinary gameplay write anything.
+        /// </summary>
+        internal static bool LoggingEnabled
+        {
+            get { return DiagFlagOn || TouchFixSettingsMod.DiagnosticLoggingEnabled; }
         }
 
         /// <summary>Called once from Bootstrap, before any patch is installed.</summary>
@@ -62,104 +150,71 @@ namespace AgentTouchFix
         {
             bool on = false;
             try { on = File.Exists(DiagFlagPath); } catch { }
-            _diagState = on ? 1 : 0;
-            Sink("INFO", "diagnostics " + (on ? "ON (" + DiagFlagPath + " exists): INFO lines also mirrored to Log.Message" : "OFF (create " + DiagFlagPath + " to enable): file only, no Verse.Log"));
-        }
+            _diagFlag = on ? 1 : 0;
 
-        private static StreamWriter Writer()
-        {
-            if (_w != null) return _w;
-            try
+            lock (_lock)
             {
-                _fs = new FileStream(LogPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-                _w = new StreamWriter(_fs);
-                _w.AutoFlush = false;
-                return _w;
-            }
-            catch
-            {
-                CloseSink();
-                return null;
+                if (!LoggingEnabled) return;
+                WriteLineUnlocked("INFO", "diagnostic logging ON (settings="
+                    + (TouchFixSettingsMod.DiagnosticLoggingEnabled ? "on" : "off")
+                    + ", override=" + (on ? "on" : "off") + ")");
             }
         }
 
-        private static void CloseSink()
+        private static void WriteLineUnlocked(string level, string m)
         {
-            try { if (_w != null) _w.Flush(); } catch { }
-            try { if (_w != null) _w.Dispose(); } catch { }
-            try { if (_fs != null) _fs.Dispose(); } catch { }
-            _w = null;
-            _fs = null;
-        }
-
-        /// <summary>
-        /// 1 MB cap: rename to agenttouchfix.log.1 (replacing the previous one) and start a fresh
-        /// file. Only probed every CheckEveryWrites lines or every CheckEveryMs, never per line.
-        /// </summary>
-        private static void MaybeRotate()
-        {
-            int now = Environment.TickCount;
-            bool everyWrites = _writes > 0 && (_writes % CheckEveryWrites) == 0;
-            if (!everyWrites && unchecked(now - _lastCheckTick) < CheckEveryMs) return;
-            _lastCheckTick = now;
-
-            long len;
-            try
-            {
-                FileInfo fi = new FileInfo(LogPath);
-                len = fi.Exists ? fi.Length : 0L;
-            }
-            catch { return; }
-            if (len < MaxLogBytes) return;
-
-            CloseSink();
-            try
-            {
-                string bak = LogPath + ".1";
-                if (File.Exists(bak)) File.Delete(bak);
-                File.Move(LogPath, bak);
-            }
-            catch { }
+            string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + level + " " + m;
+            PrimaryLog.Write(line);
+            MirrorLog.Write(line);
         }
 
         private static void Sink(string level, string m)
         {
-            try
+            lock (_lock)
             {
-                lock (_lock)
-                {
-                    string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + level + " " + m;
-                    StreamWriter w = Writer();
-                    if (w != null) { w.WriteLine(line); w.Flush(); }
-                    _writes++;
-                    MaybeRotate();
-                    // mirror to the external, shell-readable copy (best-effort)
-                    try
-                    {
-                        System.IO.File.AppendAllText(ExternalLogPath, line + "\n");
-                    }
-                    catch { }
-                }
+                if (!LoggingEnabled) return;
+                WriteLineUnlocked(level, m);
             }
-            catch { }
         }
 
-        /// <summary>File only. Console mirroring only when the diag flag is present.</summary>
+        /// <summary>Close or reopen the writers immediately when the settings switch changes.</summary>
+        internal static void OnLoggingSettingChanged()
+        {
+            lock (_lock)
+            {
+                if (!LoggingEnabled)
+                {
+                    PrimaryLog.Close();
+                    MirrorLog.Close();
+                    return;
+                }
+
+                string reason = TouchFixSettingsMod.DiagnosticLoggingEnabled
+                    ? "enabled from Mod settings"
+                    : "forced by " + DiagFlagPath;
+                WriteLineUnlocked("INFO", "diagnostic logging ON (" + reason + ")");
+            }
+        }
+
+        /// <summary>File only. Console mirroring only when the diag override is present.</summary>
         internal static void Info(string m)
         {
+            if (!LoggingEnabled) return;
             Sink("INFO", m);
-            if (_diagState == 1) { try { Log.Message(P + m); } catch { } }
+            if (DiagFlagOn) { try { Log.Message(P + m); } catch { } }
         }
 
         /// <summary>File only - Verse.Log.Warning would pop the "warnings" dialog.</summary>
         internal static void Warn(string m)
         {
+            if (!LoggingEnabled) return;
             Sink("WARN", m);
         }
 
         /// <summary>File only - used for every runtime (click / gesture) failure.</summary>
         internal static void Err(string m)
         {
+            if (!LoggingEnabled) return;
             Sink("ERROR", m);
         }
 

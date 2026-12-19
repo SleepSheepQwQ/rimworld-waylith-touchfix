@@ -145,10 +145,15 @@ jobs:
           for lit in WTIO_Settings_Category WTIO_Settings_Checkbox WTIO_Settings_IME \
                      WTIO_Settings_Tooltip WTIO_Settings_Gesture WTIO_Settings_Developer \
                      WTIO_Settings_DoubleTap WTIO_Settings_MouseRelease WTIO_Settings_PrecisePick \
-                     WTIO_Settings_Lifecycle WTIO_Settings_On WTIO_Settings_Off \
+                     WTIO_Settings_Lifecycle WTIO_Settings_Logging WTIO_Settings_On WTIO_Settings_Off \
                      WTIO_Settings_Unavailable WTIO_Settings_Footer; do
             strings -el "$DLL" | grep -qx "$lit" \
               || { echo "ERROR: localization key '$lit' missing from the DLL"; exit 1; }
+          done
+          for lit in 'diagnostic logging ON' 'enabled from Mod settings' \
+                     'diagnosticLoggingEnabled'; do
+            strings -el "$DLL" | grep -q "$lit" \
+              || { echo "ERROR: diagnostic logging marker '$lit' missing from the DLL"; exit 1; }
           done
           echo "reference check OK"
 

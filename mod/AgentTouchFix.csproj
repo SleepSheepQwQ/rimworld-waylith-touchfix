@@ -7,11 +7,11 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>1.26.0</Version>
+    <Version>1.26.1</Version>
     <!-- diagnostic build identifier: shown in the bootstrap log line, never in AssemblyVersion -->
-    <InformationalVersion>1.26.0-waylith-0.0.47</InformationalVersion>
-    <AssemblyVersion>1.26.0.0</AssemblyVersion>
-    <FileVersion>1.26.0.0</FileVersion>
+    <InformationalVersion>1.26.1-waylith-0.0.47</InformationalVersion>
+    <AssemblyVersion>1.26.1.0</AssemblyVersion>
+    <FileVersion>1.26.1.0</FileVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <DebugType>none</DebugType>

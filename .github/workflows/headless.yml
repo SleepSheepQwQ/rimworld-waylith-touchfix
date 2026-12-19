@@ -188,6 +188,10 @@ jobs:
           cp mod/bin/Release/WTIOUnifiedTouchFix.dll "$MODDIR/Assemblies/WTIOUnifiedTouchFix.dll"
           cp -R mod/Languages/. "$MODDIR/Languages/"
 
+          # File logging is off by default. This headless evidence run explicitly opts in through
+          # the documented diagnostics override, exactly as a device investigation would.
+          touch /data/data/com.ports1de.waylith/files/game/agenttouchfix.diag
+
           CFG="$HOME/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml"
           python3 - "$CFG" <<'PY'
           import sys, xml.etree.ElementTree as ET

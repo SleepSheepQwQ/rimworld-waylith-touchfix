@@ -14,6 +14,7 @@ namespace AgentTouchFix
         public volatile bool mouseFixEnabled = true;
         public volatile bool lifecycleEnabled = true;
         public volatile bool pickFixEnabled = true;
+        public volatile bool diagnosticLoggingEnabled = false;
         public override void ExposeData()
         {
             base.ExposeData();
@@ -44,6 +45,9 @@ namespace AgentTouchFix
             bool pickFixEnabledValue = pickFixEnabled;
             Scribe_Values.Look(ref pickFixEnabledValue, "pickFixEnabled", true);
             pickFixEnabled = pickFixEnabledValue;
+            bool diagnosticLoggingEnabledValue = diagnosticLoggingEnabled;
+            Scribe_Values.Look(ref diagnosticLoggingEnabledValue, "diagnosticLoggingEnabled", false);
+            diagnosticLoggingEnabled = diagnosticLoggingEnabledValue;
         }
     }
     public sealed class TouchFixSettingsMod : Mod
@@ -59,6 +63,7 @@ namespace AgentTouchFix
         internal static bool LifecycleEnabled => settings == null || settings.lifecycleEnabled;
         internal static bool MouseFixEnabled => settings == null || settings.mouseFixEnabled;
         internal static bool PickFixEnabled => settings == null || settings.pickFixEnabled;
+        internal static bool DiagnosticLoggingEnabled => settings != null && settings.diagnosticLoggingEnabled;
         public TouchFixSettingsMod(ModContentPack content) : base(content) { settings = GetSettings<TouchFixSettings>(); }
         public override string SettingsCategory() => "WTIO_Settings_Category".Translate();
         private bool DrawSwitch(Rect r, string label, bool value, bool available = true)
@@ -129,7 +134,14 @@ namespace AgentTouchFix
                 WriteSettings();
             }
             y += h + 3f;
-            Widgets.Label(new Rect(x, y + 4f, w, 96f), "WTIO_Settings_Footer".Translate());
+            if (DrawSwitch(new Rect(x, y, w, h), "WTIO_Settings_Logging".Translate(), DiagnosticLoggingEnabled))
+            {
+                settings.diagnosticLoggingEnabled = !settings.diagnosticLoggingEnabled;
+                Refl.OnLoggingSettingChanged();
+                WriteSettings();
+            }
+            y += h + 3f;
+            Widgets.Label(new Rect(x, y + 4f, w, 120f), "WTIO_Settings_Footer".Translate());
         }
     }
 }

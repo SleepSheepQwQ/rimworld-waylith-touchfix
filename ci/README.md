@@ -51,7 +51,7 @@ enough for `Widgets.GetIconFor`.
 
 ## Mod boot gate
 
-Before the icon scenario, `headless.yml` builds `mod/AgentTouchFix.csproj`, installs the staged mod under `run/Mods/sleepsheep.waylith.wtio`, adds that package ID to the deterministic `ModsConfig.xml`, and runs a short `-QuitAfterBoot -Verbose` boot.
+Before the icon scenario, `headless.yml` builds `mod/AgentTouchFix.csproj`, installs the staged mod under `run/Mods/sleepsheep.waylith.wtio`, adds that package ID to the deterministic `ModsConfig.xml`, explicitly creates `/data/data/com.ports1de.waylith/files/game/agenttouchfix.diag` so this evidence run opts into file logging, and runs a short `-QuitAfterBoot -Verbose` boot. Normal gameplay does not create or write `agenttouchfix.log` unless the user enables the settings switch or that explicit diagnostics override exists.
 
 Because the Android runtime injects `WaylithClr.*` into `System.Runtime`, the headless run replaces the real `Waylith.Injection.dll` and `RimWorldWaylith.PrepatcherCompat.dll` with minimal no-op shims from `ci/headlessshim/` inside `run/`. This is a documented boundary: the gate validates mod loading and the rest of the managed host, not the Android injection/prepatcher layer.
 

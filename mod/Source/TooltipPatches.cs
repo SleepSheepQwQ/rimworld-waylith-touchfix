@@ -397,6 +397,7 @@ namespace AgentTouchFix
         /// <summary>Count one decision and emit the (rate limited) tips line.</summary>
         internal static void Count(int verdict)
         {
+            if (!Refl.LoggingEnabled) return;
             switch (verdict)
             {
                 case VerdictSuppress: _suppressed++; break;
@@ -559,13 +560,15 @@ namespace AgentTouchFix
                 _lastFrame = frame;
 
                 PushPark();
-                _parks++;
-
-                long now = Environment.TickCount64;
-                if (now - _lastLogMs >= 10000L)
+                if (Refl.LoggingEnabled)
                 {
-                    _lastLogMs = now;
-                    Refl.Info("tips mode=park parked=" + _parks + " (" + _backend + "; " + reason + ")");
+                    _parks++;
+                    long now = Environment.TickCount64;
+                    if (now - _lastLogMs >= 10000L)
+                    {
+                        _lastLogMs = now;
+                        Refl.Info("tips mode=park parked=" + _parks + " (" + _backend + "; " + reason + ")");
+                    }
                 }
             }
             catch (Exception e)
