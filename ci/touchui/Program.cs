@@ -57,7 +57,7 @@ internal static class Program
         Check("touch menu y follows the finger", y, 400f);
 
         Check("touch menu clamps to screen edges",
-            TouchMenuPlacement.TryCompute(2000f, 2000f, 2f, 1280f, 720f, 200f, 300f, out x, out y), true);
+            TouchMenuPlacement.TryCompute(3000f, 2000f, 2f, 1280f, 720f, 200f, 300f, out x, out y), true);
         Check("touch menu right edge", x, 1080f);
         Check("touch menu bottom edge", y, 420f);
 

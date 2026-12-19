@@ -53,7 +53,9 @@ namespace AgentTouchFix
         private static readonly long[] RecentWindowAt = new long[RecentWindowCapacity];
         private static int _recentWindowCount;
 
-        private const long LatestTouchMs = 2000L;
+        // Long enough to browse several nested menu levels without a new signal arriving before
+        // the next FloatMenu is opened from a UI click.
+        private const long LatestTouchMs = 10000L;
         private const long NoTouch = long.MinValue / 4;
         private static long _latestTouchAt = NoTouch;
         private static float _latestTouchX;
