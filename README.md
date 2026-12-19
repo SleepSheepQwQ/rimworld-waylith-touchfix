@@ -1,45 +1,18 @@
 # WTIO Unified Touch Fix
 
-Runtime Harmony repair layer for **RimWorld 1.7** on the **Waylith Android port 0.0.47**. Current package: **1.27.0**. No game DLL is replaced or shipped; diagnostic file logging is off by default.
+Runtime Harmony repair layer for **RimWorld 1.7** on **Waylith Android 0.0.47**. Current package: **1.27.0**. Runtime-only; no game DLL is replaced, and file logging is off by default.
 
-### Runtime path
-
-```text
-Android touch
-  -> Ports1de.TouchGestureEngine
-  -> Ports1de.TouchSignal
-  -> PortUI.MobileTouchInput.Enqueue
-  -> locked queue
-  -> MobileTouchInput.Process
-  -> UI / map action
-```
-
-Two gaps in that path are repaired:
-
-- `FloatMenu.SetInitialSizeAndPosition` reads the virtual cursor. Parking it at `(-1, -1)` during `Enqueue` moved menus to the bottom-left.
-- `FloatMenu` and `MainTabWindow` keep `absorbInputAroundWindow=false`, while `MobileTouchInput.Process` only checks that flag. A UI tap could therefore be replayed against the map behind it.
-
-### Patch chain
+### Call chain and fix points
 
 ```text
-WindowStackOnGUI                 snapshot live Window rectangles
-FloatMenu.DoWindowContents       track visible menu lifetime
-FloatMenu.PreOptionChosen        track menu click hand-off
-MobileTouchInput.Enqueue         capture first absolute touch point
-  -> MobileTouchInput.Process    main-thread hit test against Window rects,
-                                 recent Window rects and LegacyMobileControls.UiRegions()
-       UI/menu owns gesture      clear queued map commands; skip dispatch
-       otherwise                 run original dispatch
-  -> postfix                     defer cursor parking until no menu owns input
+Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
+  -> PortUI.MobileTouchInput.Enqueue -> locked queue
+  -> MobileTouchInput.Process -> UI / map action
 ```
 
-`MobileSelectionController.Tap` and `QuickOrderWheel.Open` prefixes are fail-soft fallbacks.
-
-### Scope
-
-- Context menus and touch UI: blueprint/material/zone/fold-out menus keep vanilla placement, transparency and click-outside behavior; Architect/Animals, bottom-bar and gizmo touches cannot click through.
-- Other repairs: tooltips/cursor lifecycle, precise selection, checkboxes, optional IME recovery, developer tools and building double-tap selection.
-- Settings: English, Simplified Chinese and Russian, following RimWorld's language.
+- **Menu position:** vanilla `FloatMenu.SetInitialSizeAndPosition` reads the virtual cursor. Cursor parking now runs after `Process` and waits until no `FloatMenu` owns input.
+- **Click-through:** `FloatMenu`/`MainTabWindow` keep `absorbInputAroundWindow=false`. A main-thread guard hit-tests live and recent `Window` rects plus `LegacyMobileControls.UiRegions()`; when UI owns the gesture it clears queued map commands and skips map dispatch.
+- **Other fixes:** tooltips/cursor lifecycle, precise selection, checkboxes, optional IME recovery, developer tools, building double-tap selection, and English / 简体中文 / Русский settings.
 
 **Languages:** [English](#lang-en) · [简体中文](#lang-zh) · [Русский](#lang-ru)
 
