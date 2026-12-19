@@ -82,13 +82,13 @@ A headless pass proves managed-host startup, assembly loading, target resolution
 
 Last full CI + headless pass on `main`:
 
-- Mod source commit: `e48c5ae51e97ba2dcc6e07ecbb369d8de9c27f01`; headless verification workflow commit: `dac9b4f7044141c86e654c220e14161596ef141d`.
-- `ci` run: `50517200020` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
-- `headless` run: `50517528155` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
-- Mod DLL: `WTIOUnifiedTouchFix.dll`, 77,824 bytes, SHA-256 `be7913dd90f3d2edb29992daf266e6a2f594c744576db693d10c41d1d3d714cc`.
-- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 36,239 bytes, SHA-256 `d27429e65fb591cd1824fde2c2088d2c6b958a28ced224e15427c77cb1ec92ae` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
+- Mod source commit: `fdb590f58e55db706c55ee59dd6423a5da13eb73` (touch-UI behavior from `219fb29` + `81c02bc`; coordinate contract from `fdb590f`).
+- `ci` run: `50528553810` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
+- `headless` run: `50528553829` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, runtime resolution attempts for `WindowStackOnGUI` / `FloatMenu` / `MobileTouchInput.Process`, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
+- Mod DLL: `WTIOUnifiedTouchFix.dll`, 84,480 bytes, SHA-256 `31fa06c4f0d7a272820a2cd5ff80279c57343bd5875598584347d96101dacd69`.
+- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 39,075 bytes, SHA-256 `e8c52c1296f27df22061cbdc1fd0c5d96b60c792425350620388b3b1c2a4b60f` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
 - Stock CoreCLR limitation: Harmony detours fail with `MonoMod.Core.Platforms.PlatformTriple.CreateCurrentSystem()` `NotImplementedException`; the headless gate accepts only that exact failure mode and still requires all 0.0.47 targets to resolve.
-- `contract-0047` artifacts record no managed references to the PortUI engine and confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains.
+- `contract-0047` artifacts record no managed references to the PortUI engine, confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains, and pin `WindowStackOnGUI`, `Window.windowRect`, `LegacyMobileControls.UiRegions()`, absolute Cursor/Tap coordinates, delta Pan/Scroll coordinates, `FloatMenu` placement, and the locked PortUI queue used by the touch-UI guard.
 - Android-only injection/prepatcher layer: replaced by `ci/headlessshim/` no-op shims for the headless run; this layer is not validated by CI.
 
 ## Final acceptance still required
@@ -97,7 +97,7 @@ Before marking a release ready, run on a real Android device and record:
 
 - exact APK/mod artifact SHA-256, source commit, device model/Android/ABI, and active mod order;
 - base game, mod-only, diagnostic-only, mod+diagnostic, and production mod-set cold starts;
-- native two-finger gesture behavior and the explicit `N/A` presentation, tooltip hold/release, exact selection, developer-tool touch, checkbox interaction, IME, and focus-loss behavior;
+- native two-finger gesture behavior and the explicit `N/A` presentation, tooltip hold/release, exact selection, developer-tool touch, touch-UI hit testing, Architect/Animals and bottom-bar/gizmo buttons, blueprint/stuff/zone/fold-out menu placement and no click-through, checkbox interaction, IME, and focus-loss behavior;
 - after enabling the settings switch or creating `agenttouchfix.diag`, `agenttouchfix.log` must contain `TouchSignal observed: <Name>` lines for the signals exercised, proving the external `MobileTouchInput.Enqueue` bridge is actually live on the device;
 - native crash/tombstone/logcat absence and an explicit negative control showing the gate can fail.
 
