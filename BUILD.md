@@ -79,11 +79,11 @@ A headless pass proves managed-host startup, assembly loading, target resolution
 
 Last full CI + headless pass on `main`:
 
-- Source commit: `fc263def62c94a50b6fe5c859a7c9b65c7f03952`.
-- `ci` run: `50503196753` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
-- `headless` run: `50503196823` — success (mod boot gate with explicit pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
-- Mod DLL: `WTIOUnifiedTouchFix.dll`, 76,800 bytes, SHA-256 `9397fe92bc102dd6e0db51923ce1396f56b7a3f11e92d47720e82c9675eeb216`.
-- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 31,497 bytes, SHA-256 `712d9b5c35082da49ab5d7862b150226aaef1b3a57c902166fc9c1c1ca57c87f` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
+- Source commit: `30ea9fd11851f9209bdffc91fd5597e82b3b5065`.
+- `ci` run: `50509804295` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
+- `headless` run: `50509804301` — success (mod boot gate with explicit pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
+- Mod DLL: `WTIOUnifiedTouchFix.dll`, 77,312 bytes, SHA-256 `8a6b360edb69cbd514c59d6d96e85bf5dd0a9829692593dc611e81b041684f06`.
+- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 35,627 bytes, SHA-256 `0c33d54e147b9ef581e1e26fe14dd77cc5aeb4ea424006ab3d9dd23505c9c604` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
 - Stock CoreCLR limitation: Harmony detours fail with `MonoMod.Core.Platforms.PlatformTriple.CreateCurrentSystem()` `NotImplementedException`; the headless gate accepts only that exact failure mode and still requires all 0.0.47 targets to resolve.
 - `contract-0047` artifacts record no managed references to the PortUI engine and confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains.
 - Android-only injection/prepatcher layer: replaced by `ci/headlessshim/` no-op shims for the headless run; this layer is not validated by CI.
