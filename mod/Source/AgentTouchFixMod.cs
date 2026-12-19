@@ -446,6 +446,11 @@ namespace AgentTouchFix
                 MI(typeof(TouchUiPatches), "WindowStackDrawn_Prefix"), null,
                 -1, ref ok, ref skipped, ref failed);
 
+            Add("Verse.FloatMenu.SetInitialSizeAndPosition",
+                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.FloatMenu"), "SetInitialSizeAndPosition"),
+                MI(typeof(TouchUiPatches), "FloatMenuPlacement_Prefix"), null,
+                -1, ref ok, ref skipped, ref failed);
+
             Add("Verse.FloatMenu.DoWindowContents",
                 () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.FloatMenu"), "DoWindowContents"),
                 null, MI(typeof(TouchUiPatches), "FloatMenuDrawn_Postfix"),
@@ -460,6 +465,12 @@ namespace AgentTouchFix
                 () => Refl.M(Refl.TPrefer("PortUI", "PortUI.MobileTouchInput"), "Process"),
                 MI(typeof(TouchUiPatches), "MobileTouchProcess_Prefix"),
                 MI(typeof(TouchUiPatches), "MobileTouchProcess_Postfix"),
+                -1, ref ok, ref skipped, ref failed);
+
+            Add("PortUI.LegacyMobileControls.Prefix",
+                () => Refl.M(Refl.TPrefer("PortUI", "PortUI.LegacyMobileControls"), "Prefix"),
+                MI(typeof(TouchUiPatches), "LegacyMobilePrefix_Prefix"),
+                MI(typeof(TouchUiPatches), "LegacyMobilePrefix_Postfix"),
                 -1, ref ok, ref skipped, ref failed);
 
             // v9: NO AndroidMemoryAndGcGovernor patch of any kind. v7 skipped the second of the two

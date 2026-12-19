@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\mod\Source\ContextMenuPolicy.cs" />
+    <Compile Include="..\..\mod\Source\TouchMenuPlacement.cs" />
     <Compile Include="..\..\mod\Source\UiTouchPolicy.cs" />
   </ItemGroup>
 </Project>

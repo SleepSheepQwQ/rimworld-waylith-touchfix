@@ -51,6 +51,28 @@ internal static class Program
         batch.Reset();
         Check("reset drops an unconsumed point", batch.Consume(out x, out y), false);
 
+        Check("touch menu placement uses physical to logical conversion and vanilla shift",
+            TouchMenuPlacement.TryCompute(600f, 800f, 2f, 1280f, 720f, 200f, 300f, out x, out y), true);
+        Check("touch menu x follows the finger", x, 304f);
+        Check("touch menu y follows the finger", y, 400f);
+
+        Check("touch menu clamps to screen edges",
+            TouchMenuPlacement.TryCompute(2000f, 2000f, 2f, 1280f, 720f, 200f, 300f, out x, out y), true);
+        Check("touch menu right edge", x, 1080f);
+        Check("touch menu bottom edge", y, 420f);
+
+        Check("negative touch clamps to the top-left",
+            TouchMenuPlacement.TryCompute(-100f, -100f, 2f, 1280f, 720f, 200f, 300f, out x, out y), true);
+        Check("touch menu top edge", x, 0f);
+        Check("touch menu left edge", y, 0f);
+
+        Check("invalid UI scale is rejected",
+            TouchMenuPlacement.TryCompute(100f, 100f, 0f, 1280f, 720f, 200f, 300f, out x, out y), false);
+        Check("menu larger than screen clamps to zero",
+            TouchMenuPlacement.TryCompute(200f, 200f, 1f, 100f, 100f, 200f, 200f, out x, out y), true);
+        Check("oversized menu x clamps to zero", x, 0f);
+        Check("oversized menu y clamps to zero", y, 0f);
+
         if (_failed > 0)
         {
             Console.Error.WriteLine("TouchUiPolicyTest FAILED: " + _failed + " check(s)");

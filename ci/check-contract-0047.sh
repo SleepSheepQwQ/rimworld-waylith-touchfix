@@ -92,6 +92,8 @@ for dll in "$dlls"/*.dll "$root"/ci/deps/*.dll; do
     require 'MobileTouchInput.Process(' "$controls_file"
     require 'public static Rect[] UiRegions()' "$controls_file"
     require 'drawing.Add(new Rect(0f, (float)UI.screenHeight - 64f, UI.screenWidth, 64f));' "$controls_file"
+    require 'if (Find.MainTabsRoot.OpenTab == MainButtonDefOf.Architect)' "$controls_file"
+    require 'Find.MainTabsRoot.SetCurrentTab(null);' "$controls_file"
     echo '[contract] LegacyMobileControls drives MobileTouchInput.Process'
   fi
   while IFS= read -r source; do
@@ -133,6 +135,7 @@ require 'base.PreOptionChosen(opt);' "$menu_file"
 
 require 'protected override void SetInitialSizeAndPosition()' "$out/FloatMenu.cs"
 require 'UI.MousePositionOnUIInverted + InitialPositionShift' "$out/FloatMenu.cs"
+require 'public bool vanishIfMouseDistant = true;' "$out/FloatMenu.cs"
 require 'public virtual void PreOptionChosen(FloatMenuOption opt)' "$out/FloatMenu.cs"
 require 'public Rect windowRect;' "$out/Window.cs"
 require 'public void WindowStackOnGUI()' "$out/WindowStack.cs"

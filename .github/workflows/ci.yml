@@ -142,8 +142,9 @@ jobs:
             strings -el "$DLL" | grep -q "$lit" \
               || { echo "ERROR: 0.0.47 runtime marker '$lit' missing from the DLL"; exit 1; }
           done
-          for t in Verse.WindowStack.WindowStackOnGUI Verse.FloatMenu.DoWindowContents Verse.FloatMenu.PreOptionChosen \
-                   PortUI.MobileTouchInput.Process; do
+          for t in Verse.WindowStack.WindowStackOnGUI Verse.FloatMenu.SetInitialSizeAndPosition \
+                   Verse.FloatMenu.DoWindowContents Verse.FloatMenu.PreOptionChosen \
+                   PortUI.MobileTouchInput.Process PortUI.LegacyMobileControls.Prefix; do
             strings -el "$DLL" | grep -q "$t" \
               || { echo "ERROR: context-menu patch target '$t' missing from the DLL"; exit 1; }
           done

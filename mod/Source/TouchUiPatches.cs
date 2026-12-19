@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Reflection;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -19,6 +20,8 @@ namespace AgentTouchFix
     ///      rectangles and PortUI's published UI regions on the Unity main thread.
     ///   2. A visible/recent FloatMenu owns the queued command stream, including a click just
     ///      outside the menu that closes it.
+    ///   3. Touch-originated FloatMenus are positioned directly from the latest touch point, and
+    ///      PortUI's auto-close of the Architect tab when selecting a place designator is undone.
     ///
     /// When either owns the gesture, PortUI's locked pending list is cleared before
     /// <c>MobileTouchInput.Process</c> runs. The original menu drawing, transparency, click
@@ -50,12 +53,21 @@ namespace AgentTouchFix
         private static readonly long[] RecentWindowAt = new long[RecentWindowCapacity];
         private static int _recentWindowCount;
 
+        private const long LatestTouchMs = 2000L;
+        private const long NoTouch = long.MinValue / 4;
+        private static long _latestTouchAt = NoTouch;
+        private static float _latestTouchX;
+        private static float _latestTouchY;
+        private static bool _architectOpenBeforePortPrefix;
+
         internal static void ResetRuntime()
         {
             MenuPolicy.Reset();
             lock (BatchLock) BatchPolicy.Reset();
             _recentWindowCount = 0;
             _fallbackBlock = false;
+            _latestTouchAt = NoTouch;
+            _architectOpenBeforePortPrefix = false;
         }
 
         private static long Now()
@@ -153,12 +165,15 @@ namespace AgentTouchFix
             if (!TouchSignals.HasAbsolutePosition(signal)) return;
             if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y)) return;
 
+            long now = Now();
             lock (BatchLock)
             {
-                if (!BatchPolicy.ObservePoint(x, y))
-                {
-                    return;
-                }
+                // Keep the latest finger point for vanilla FloatMenu placement even when this
+                // signal is not the first command in the current map batch.
+                _latestTouchAt = now;
+                _latestTouchX = x;
+                _latestTouchY = y;
+                BatchPolicy.ObservePoint(x, y);
             }
         }
 
@@ -176,6 +191,72 @@ namespace AgentTouchFix
         {
             if (!TouchFixSettingsMod.TouchUiFixEnabled) return;
             MenuPolicy.NoteChoice(Now());
+        }
+
+        /// <summary>
+        /// Harmony prefix on Verse.FloatMenu.SetInitialSizeAndPosition. Vanilla reads the virtual
+        /// cursor, which Waylith's semantic touch path does not reliably update and which the mod
+        /// parks at (-1,-1) after gestures. A touch-originated menu is therefore placed directly
+        /// from the latest finger point using the same 4 px shift and screen clamp as vanilla.
+        /// </summary>
+        internal static bool FloatMenuPlacement_Prefix(FloatMenu __instance)
+        {
+            if (!TouchFixSettingsMod.TouchUiFixEnabled || __instance == null) return true;
+
+            float rawX, rawY;
+            if (!TryGetRecentTouch(out rawX, out rawY)) return true;
+
+            Vector2 size = __instance.InitialSize;
+            float x, y;
+            if (!TouchMenuPlacement.TryCompute(rawX, rawY, Prefs.UIScale, UI.screenWidth, UI.screenHeight,
+                size.x, size.y, out x, out y))
+                return true;
+
+            __instance.windowRect = new Rect(x, y, size.x, size.y);
+            // On touch there is no persistent mouse cursor at the menu. Vanilla's distance fade
+            // would otherwise close the menu as soon as the virtual cursor parks or stays stale.
+            __instance.vanishIfMouseDistant = false;
+            return false;
+        }
+
+        private static bool TryGetRecentTouch(out float x, out float y)
+        {
+            x = 0f;
+            y = 0f;
+            long now = Now();
+            lock (BatchLock)
+            {
+                long delta = now - _latestTouchAt;
+                if (_latestTouchAt == NoTouch || delta < 0L || delta > LatestTouchMs) return false;
+                x = _latestTouchX;
+                y = _latestTouchY;
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// PortUI's LegacyMobileControls.Prefix intentionally closes the Architect tab after a
+        /// place designator becomes active. Vanilla leaves that tab open, so record its state
+        /// around the original method and restore it only when PortUI closed it in this call.
+        /// </summary>
+        internal static void LegacyMobilePrefix_Prefix()
+        {
+            _architectOpenBeforePortPrefix = TouchFixSettingsMod.TouchUiFixEnabled
+                && Find.MainTabsRoot != null
+                && Find.MainTabsRoot.OpenTab == MainButtonDefOf.Architect;
+        }
+
+        internal static void LegacyMobilePrefix_Postfix()
+        {
+            bool restore = _architectOpenBeforePortPrefix;
+            _architectOpenBeforePortPrefix = false;
+            if (!restore || !TouchFixSettingsMod.TouchUiFixEnabled) return;
+
+            if (Find.MainTabsRoot.OpenTab == null
+                && Find.DesignatorManager.SelectedDesignator is Designator_Place)
+            {
+                Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Architect, false);
+            }
         }
 
         /// <summary>
