@@ -62,6 +62,15 @@ for dll in "$dlls"/*.dll "$root"/ci/deps/*.dll; do
   project_dir=$(mktemp -d)
   "$tool" -p -o "$project_dir" "$dll" > "$out/${name}.project.log"
   if [ "$name" = 'PortUI.dll' ]; then
+    # Preserve the touch-owned context-menu source. Both its window placement and
+    # its click absorption are Waylith contracts that the touch fix has to repair.
+    mkdir -p "$out/PortUI-context-menu"
+    while IFS= read -r source; do
+      rel=${source#"$project_dir"/}
+      dest="$out/PortUI-context-menu/$(printf '%s' "$rel" | tr '/\\' '__')"
+      cp "$source" "$dest"
+    done < <(grep -RIl 'FloatMenuMap' "$project_dir")
+
     engine_file="$project_dir/Ports1de/TouchGestureEngine.cs"
     [ -s "$engine_file" ] || fail "PortUI.TouchGestureEngine source missing"
     if grep -RIl 'TouchGestureEngine' "$project_dir" | grep -vF "$engine_file" > "$out/TouchGestureEngine.callgraph.txt"; then
