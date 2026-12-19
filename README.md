@@ -54,19 +54,19 @@ The mod does **not** include texture/memory governor patches, icon/glyph fixes, 
 
 ### Settings
 
-In-game settings are available under **Mod settings → WTIO Unified**:
+The in-game settings UI is written in Simplified Chinese and appears under **Mod settings → WTIO 统一触控修复**. The labels below match the in-game text:
 
-| Switch | Default | Notes |
+| 设置项 | 状态 | Notes |
 |---|---|---|
-| Checkbox interaction | ON | Shows `N/A` if `Verse.Widgets.ToggleInvisibleDraggable` is absent |
-| Experimental IME | OFF | Requires a restart; compiled by default |
-| Persistent tooltip / cursor parking | ON | `park` mode is the default |
-| Multi-touch / pointer recovery | ON / `N/A` | Legacy `RwHost` only; `N/A` on 0.0.47 because its `PortUI` engine has no managed caller |
-| Developer tool input | ON | Developer-tool tap and long-press handling |
-| Building double-tap selection | ON | 400 ms double-tap window |
-| Legacy mouse button release | ON / `N/A` | `N/A` on 0.0.47 |
-| Precise entity selection | ON | Exact-cell selection; `agenttouchfix.pick=port` restores PortUI behavior |
-| Legacy lifecycle recovery | ON / `N/A` | `N/A` on 0.0.47; upstream resets input on focus loss |
+| 复选框交互修复 | 开 | Shows 不可用 if `Verse.Widgets.ToggleInvisibleDraggable` is absent |
+| 实验性输入法文本恢复（需重启） | 关 | Requires a restart; compiled by default |
+| 提示框抑制与光标停车 | 开 | `park` mode is the default |
+| 多指手势 / 指针恢复 | 开 / 不可用 | Legacy `RwHost` only; 不可用 on 0.0.47 because its `PortUI` engine has no managed caller |
+| 开发者工具触控 | 开 | Developer-tool tap and long-press handling |
+| 建筑双击选择 | 开 | 400 ms double-tap window |
+| 旧版鼠标按键释放 | 开 / 不可用 | 不可用 on 0.0.47 |
+| 精确实体选择 | 开 | Exact-cell selection; `agenttouchfix.pick=port` restores PortUI behavior |
+| 旧版输入生命周期恢复 | 开 / 不可用 | 不可用 on 0.0.47; upstream resets input on focus loss |
 
 Advanced startup files live in `/data/data/com.ports1de.waylith/files/game/` and are read once at startup. The `agenttouchfix.*` filenames are retained for upgrade compatibility:
 
@@ -162,19 +162,19 @@ Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
 
 ### 设置
 
-游戏内 **Mod settings → WTIO Unified** 中的开关：
+游戏内设置界面完全使用简体中文，位于 **Mod settings → WTIO 统一触控修复**。按钮状态显示“开 / 关 / 不可用”，以下名称与游戏内一致：
 
-| 开关 | 默认 | 说明 |
+| 设置项 | 状态 | 说明 |
 |---|---|---|
-| 复选框交互 | 开 | 目标不存在时显示 `N/A` |
-| 实验性 IME | 关 | 需要重启；默认编译进程序集 |
-| 提示框持久化 / 光标停车 | 开 | 默认 `park` |
-| 多指 / 指针恢复 | 开 / `N/A` | 仅旧版 `RwHost`；0.0.47 的 `PortUI` 引擎没有托管调用方，因此显示 `N/A` |
-| 开发者工具输入 | 开 | 开发者工具触控和长按 |
+| 复选框交互修复 | 开 | 目标不存在时显示“不可用” |
+| 实验性输入法文本恢复（需重启） | 关 | 需要重启；默认编译进程序集 |
+| 提示框抑制与光标停车 | 开 | 默认 `park` |
+| 多指手势 / 指针恢复 | 开 / 不可用 | 仅旧版 `RwHost`；0.0.47 的 `PortUI` 引擎没有托管调用方，因此显示“不可用” |
+| 开发者工具触控 | 开 | 开发者工具触控和长按 |
 | 建筑双击选择 | 开 | 400 ms 窗口 |
-| 旧版鼠标按钮释放 | 开 / `N/A` | 0.0.47 上为 `N/A` |
+| 旧版鼠标按键释放 | 开 / 不可用 | 0.0.47 上为“不可用” |
 | 精确实体选择 | 开 | 精确格子选择；写入 `agenttouchfix.pick=port` 可恢复移植层行为 |
-| 旧版生命周期恢复 | 开 / `N/A` | 0.0.47 上为 `N/A`，焦点失焦由上游重置 |
+| 旧版输入生命周期恢复 | 开 / 不可用 | 0.0.47 上为“不可用”，焦点失焦由上游重置 |
 
 高级启动文件位于 `/data/data/com.ports1de.waylith/files/game/`，只在启动时读取一次；`agenttouchfix.*` 文件名为了兼容旧版本而保留：
 
@@ -267,7 +267,7 @@ Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
 
 ### Настройки
 
-В игровом меню **Mod settings → WTIO Unified** доступны переключатели: проверка флажков, экспериментальный IME, подсказки/курсор, восстановление жестов (только старый `RwHost`; в 0.0.47 — `N/A`), инструменты разработчика, двойное нажатие, точный выбор и устаревшие исправления `RwHost` (на 0.0.47 также `N/A`).
+В игровом меню **Mod settings → WTIO 统一触控修复** интерфейс настроек полностью на упрощённом китайском; кнопки показывают `开` / `关` / `不可用`. Доступны: `复选框交互修复`, `实验性输入法文本恢复（需重启）`, `提示框抑制与光标停车`, `多指手势 / 指针恢复` (в 0.0.47 — `不可用`), `开发者工具触控`, `建筑双击选择`, `旧版鼠标按键释放`, `精确实体选择` и `旧版输入生命周期恢复`.
 
 Файлы в `/data/data/com.ports1de.waylith/files/game/`: `.snap` (`auto`/`always`/`off`), `.tips` (`park`/`suppress`/`off`), `.pick` (`exact`/`port`), `.diag`, `.notoggle`; они читаются один раз при запуске.
 

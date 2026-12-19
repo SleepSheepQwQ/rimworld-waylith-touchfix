@@ -60,18 +60,18 @@ namespace AgentTouchFix
         internal static bool MouseFixEnabled => settings == null || settings.mouseFixEnabled;
         internal static bool PickFixEnabled => settings == null || settings.pickFixEnabled;
         public TouchFixSettingsMod(ModContentPack content) : base(content) { settings = GetSettings<TouchFixSettings>(); }
-        public override string SettingsCategory() => "WTIO Unified";
+        public override string SettingsCategory() => "WTIO 统一触控修复";
         private bool DrawSwitch(Rect r, string label, bool value, bool available = true)
         {
             float bw = 110f;
             Widgets.Label(new Rect(r.x, r.y, r.width - bw - 8f, r.height), label);
-            return Widgets.ButtonText(new Rect(r.xMax - bw, r.y, bw, r.height), available ? (value ? "ON" : "OFF") : "N/A", true, true, available);
+            return Widgets.ButtonText(new Rect(r.xMax - bw, r.y, bw, r.height), available ? (value ? "开" : "关") : "不可用", true, true, available);
         }
         public override void DoSettingsWindowContents(Rect inRect)
         {
             float x = inRect.x + 8f, y = inRect.y + 4f, w = inRect.width - 16f;
             float h = 32f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Checkbox interaction", CheckboxFixEnabled, ToggleFixPatches.Available))
+            if (DrawSwitch(new Rect(x, y, w, h), "复选框交互修复", CheckboxFixEnabled, ToggleFixPatches.Available))
             {
                 settings.checkboxFixEnabled = !settings.checkboxFixEnabled;
                 ToggleFixPatches.ResetDedup();
@@ -79,57 +79,57 @@ namespace AgentTouchFix
             }
             y += h + 3f;
 #if WTIO_IME
-            if (DrawSwitch(new Rect(x, y, w, h), "Experimental IME (restart required)", TextFixEnabled))
+            if (DrawSwitch(new Rect(x, y, w, h), "实验性输入法文本恢复（需重启）", TextFixEnabled))
             {
                 settings.textFixEnabled = !settings.textFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
 #endif
-            if (DrawSwitch(new Rect(x, y, w, h), "Persistent tooltip / cursor parking", TooltipFixEnabled))
+            if (DrawSwitch(new Rect(x, y, w, h), "提示框抑制与光标停车", TooltipFixEnabled))
             {
                 settings.tooltipFixEnabled = !settings.tooltipFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Multi-touch / pointer recovery", GestureFixEnabled, PointerPatches.Available))
+            if (DrawSwitch(new Rect(x, y, w, h), "多指手势 / 指针恢复", GestureFixEnabled, PointerPatches.Available))
             {
                 settings.gestureFixEnabled = !settings.gestureFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Developer tool input", DevFixEnabled))
+            if (DrawSwitch(new Rect(x, y, w, h), "开发者工具触控", DevFixEnabled))
             {
                 settings.devFixEnabled = !settings.devFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Building double-tap selection", DoubleTapEnabled))
+            if (DrawSwitch(new Rect(x, y, w, h), "建筑双击选择", DoubleTapEnabled))
             {
                 settings.doubleTapEnabled = !settings.doubleTapEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Legacy mouse button release", MouseFixEnabled, InputReleasePatches.MouseFixAvailable))
+            if (DrawSwitch(new Rect(x, y, w, h), "旧版鼠标按键释放", MouseFixEnabled, InputReleasePatches.MouseFixAvailable))
             {
                 settings.mouseFixEnabled = !settings.mouseFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Precise entity selection", PickFixEnabled))
+            if (DrawSwitch(new Rect(x, y, w, h), "精确实体选择", PickFixEnabled))
             {
                 settings.pickFixEnabled = !settings.pickFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "Legacy lifecycle recovery", LifecycleEnabled, InputReleasePatches.LifecycleAvailable))
+            if (DrawSwitch(new Rect(x, y, w, h), "旧版输入生命周期恢复", LifecycleEnabled, InputReleasePatches.LifecycleAvailable))
             {
                 InputReleasePatches.ClearTrackedKeys();
                 settings.lifecycleEnabled = !settings.lifecycleEnabled;
                 WriteSettings();
             }
             y += h + 3f;
-            Widgets.Label(new Rect(x, y + 4f, w, 76f), "IME requires restart. Other switches apply immediately. N/A means this game build no longer exposes that legacy hook; Waylith 0.0.47 resets InputSystem on focus loss upstream.");
+            Widgets.Label(new Rect(x, y + 4f, w, 96f), "输入法文本恢复需要重启游戏后生效，其余开关会立即生效。“不可用”表示当前游戏版本已不存在对应的旧版入口；Waylith 0.0.47 会在失焦时由上游重置 InputSystem。");
         }
     }
 }
