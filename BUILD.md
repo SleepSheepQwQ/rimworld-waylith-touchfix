@@ -69,7 +69,7 @@ The workflow:
 1. builds the mod and installs it under `run/Mods/sleepsheep.waylith.wtio`;
 2. adds `sleepsheep.waylith.wtio` to the deterministic `ModsConfig.xml`;
 3. creates `agenttouchfix.diag` explicitly and boots the real host with `-QuitAfterBoot -Verbose`; ordinary builds do not write that file or create a log while the switch is off;
-4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and runtime resolution attempts for `Verse.Window.WindowOnGUI`, `Verse.FloatMenu.DoWindowContents`, `Verse.FloatMenu.PreOptionChosen`, and `PortUI.MobileTouchInput.Process` in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
+4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and runtime resolution attempts for `Verse.WindowStack.WindowStackOnGUI`, `Verse.FloatMenu.DoWindowContents`, `Verse.FloatMenu.PreOptionChosen`, and `PortUI.MobileTouchInput.Process` in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
 5. restores the vanilla config and runs the existing icon scenario.
 
 For the .NET 10 runner, the CI-only `ci/depsresolver` startup hook redirects the four 11.0.0 framework-shadowed assemblies (`System.Text.Json`, `DiagnosticSource`, `IO.Pipelines`, `Text.Encodings.Web`) to the copies in the run directory, matching the game's app-local loading behavior.

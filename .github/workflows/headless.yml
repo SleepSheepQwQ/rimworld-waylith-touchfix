@@ -232,7 +232,7 @@ jobs:
           grep -aF 'exit_code=0' "$PWD/out/mod-boot.log"
 
           cp /data/data/com.ports1de.waylith/files/game/agenttouchfix.log "$PWD/out/agenttouchfix.log"
-          grep -aE 'TouchGestureEngine|TouchSignal|WindowOnGUI|FloatMenu|MobileTouchInput.Process|patch summary|cursor park backend|legacy RwHost|tooltip:' "$PWD/out/agenttouchfix.log" | tee "$PWD/out/mod-markers.txt"
+          grep -aE 'TouchGestureEngine|TouchSignal|WindowStackOnGUI|FloatMenu|MobileTouchInput.Process|patch summary|cursor park backend|legacy RwHost|tooltip:' "$PWD/out/agenttouchfix.log" | tee "$PWD/out/mod-markers.txt"
 
           grep -aF 'WTIO Unified Touch Fix' "$PWD/out/agenttouchfix.log"
           grep -aF 'Ports1de.TouchSignal resolved (17 members)' "$PWD/out/agenttouchfix.log"
@@ -241,7 +241,7 @@ jobs:
           grep -aF 'cursor park backend: UnityEngine.InputSystem.InputSystem.QueueMouseMove' "$PWD/out/agenttouchfix.log"
           grep -aF 'patch summary:' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.FloatMenu.DoWindowContents' "$PWD/out/agenttouchfix.log"
-          grep -aF 'Verse.Window.WindowOnGUI' "$PWD/out/agenttouchfix.log"
+          grep -aF 'Verse.WindowStack.WindowStackOnGUI' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.FloatMenu.PreOptionChosen' "$PWD/out/agenttouchfix.log"
           grep -aF 'PortUI.MobileTouchInput.Process' "$PWD/out/agenttouchfix.log"
 

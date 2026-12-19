@@ -441,9 +441,9 @@ namespace AgentTouchFix
             // so PortUI's queue can otherwise replay a UI tap against the map behind it. Remember
             // painted Window rects and the FloatMenu hand-off, then discard queued map commands
             // in MobileTouchInput.Process before any map action can run.
-            Add("Verse.Window.WindowOnGUI",
-                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.Window"), "WindowOnGUI"),
-                MI(typeof(TouchUiPatches), "WindowDrawn_Prefix"), null,
+            Add("Verse.WindowStack.WindowStackOnGUI",
+                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.WindowStack"), "WindowStackOnGUI"),
+                MI(typeof(TouchUiPatches), "WindowStackDrawn_Prefix"), null,
                 -1, ref ok, ref skipped, ref failed);
 
             Add("Verse.FloatMenu.DoWindowContents",

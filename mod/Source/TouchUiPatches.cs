@@ -98,17 +98,31 @@ namespace AgentTouchFix
         }
 
         /// <summary>
-        /// Harmony prefix on Verse.Window.WindowOnGUI. Runs on the Unity main thread before a
-        /// window paints or handles input, and keeps a small allocation-free memory of rectangles
-        /// that were interactive a moment ago.
+        /// Harmony prefix on Verse.WindowStack.WindowStackOnGUI. Snapshot every live window before
+        /// any of them can close during this GUI pass. This is independent of whether a specific
+        /// Window subclass overrides WindowOnGUI and keeps a small allocation-free memory of
+        /// rectangles that were interactive a moment ago.
         /// </summary>
-        internal static void WindowDrawn_Prefix(Window __instance)
+        internal static void WindowStackDrawn_Prefix()
         {
-            if (!TouchFixSettingsMod.TouchUiFixEnabled || __instance == null) return;
-            Rect rect = __instance.windowRect;
-            if (rect.width <= 0f || rect.height <= 0f) return;
+            if (!TouchFixSettingsMod.TouchUiFixEnabled) return;
+            WindowStack stack;
+            try { stack = Find.WindowStack; }
+            catch { return; }
+            if (stack == null) return;
 
             long now = Now();
+            for (int i = 0; i < stack.Windows.Count; i++)
+            {
+                Window window = stack.Windows[i];
+                if (window != null) RememberWindow(window.windowRect, now);
+            }
+        }
+
+        private static void RememberWindow(Rect rect, long now)
+        {
+            if (rect.width <= 0f || rect.height <= 0f) return;
+
             for (int i = 0; i < _recentWindowCount; i++)
             {
                 if (RecentWindows[i] == rect)

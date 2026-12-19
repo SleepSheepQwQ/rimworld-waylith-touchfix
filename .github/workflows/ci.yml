@@ -142,7 +142,7 @@ jobs:
             strings -el "$DLL" | grep -q "$lit" \
               || { echo "ERROR: 0.0.47 runtime marker '$lit' missing from the DLL"; exit 1; }
           done
-          for t in Verse.Window.WindowOnGUI Verse.FloatMenu.DoWindowContents Verse.FloatMenu.PreOptionChosen \
+          for t in Verse.WindowStack.WindowStackOnGUI Verse.FloatMenu.DoWindowContents Verse.FloatMenu.PreOptionChosen \
                    PortUI.MobileTouchInput.Process; do
             strings -el "$DLL" | grep -q "$t" \
               || { echo "ERROR: context-menu patch target '$t' missing from the DLL"; exit 1; }
