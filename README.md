@@ -1,10 +1,49 @@
 # WTIO Unified Touch Fix
 
-Runtime touch-input fixes for **RimWorld 1.7** on the Waylith Android port `com.ports1de.waylith` (`0.0.47`). This is the unified WTIO build that combines the original AgentTouchFix work with the WTIO adaptation.
+Runtime Harmony repair layer for **RimWorld 1.7** on the **Waylith Android port 0.0.47**. Current package: **1.27.0**. No game DLL is replaced or shipped; diagnostic file logging is off by default.
 
-No vanilla DLL is recompiled, patched on disk, or shipped. The mod installs Harmony patches at runtime and fails soft when a target is absent. Diagnostic file logging is opt-in and disabled by default.
+### Runtime path
 
-[English](#english) | [中文](#中文) | [Русский](#русский)
+```text
+Android touch
+  -> Ports1de.TouchGestureEngine
+  -> Ports1de.TouchSignal
+  -> PortUI.MobileTouchInput.Enqueue
+  -> locked queue
+  -> MobileTouchInput.Process
+  -> UI / map action
+```
+
+Two gaps in that path are repaired:
+
+- `FloatMenu.SetInitialSizeAndPosition` reads the virtual cursor. Parking it at `(-1, -1)` during `Enqueue` moved menus to the bottom-left.
+- `FloatMenu` and `MainTabWindow` keep `absorbInputAroundWindow=false`, while `MobileTouchInput.Process` only checks that flag. A UI tap could therefore be replayed against the map behind it.
+
+### Patch chain
+
+```text
+WindowStackOnGUI                 snapshot live Window rectangles
+FloatMenu.DoWindowContents       track visible menu lifetime
+FloatMenu.PreOptionChosen        track menu click hand-off
+MobileTouchInput.Enqueue         capture first absolute touch point
+  -> MobileTouchInput.Process    main-thread hit test against Window rects,
+                                 recent Window rects and LegacyMobileControls.UiRegions()
+       UI/menu owns gesture      clear queued map commands; skip dispatch
+       otherwise                 run original dispatch
+  -> postfix                     defer cursor parking until no menu owns input
+```
+
+`MobileSelectionController.Tap` and `QuickOrderWheel.Open` prefixes are fail-soft fallbacks.
+
+### Scope
+
+- Context menus and touch UI: blueprint/material/zone/fold-out menus keep vanilla placement, transparency and click-outside behavior; Architect/Animals, bottom-bar and gizmo touches cannot click through.
+- Other repairs: tooltips/cursor lifecycle, precise selection, checkboxes, optional IME recovery, developer tools and building double-tap selection.
+- Settings: English, Simplified Chinese and Russian, following RimWorld's language.
+
+**Languages:** [English](#lang-en) · [简体中文](#lang-zh) · [Русский](#lang-ru)
+
+<a id="lang-en" name="lang-en"></a>
 
 ## English
 
@@ -117,7 +156,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 
 ---
 
-<a id="中文"></a>
+<a id="lang-zh" name="lang-zh"></a>
 
 ## 中文
 
@@ -230,7 +269,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 
 ---
 
-<a id="русский"></a>
+<a id="lang-ru" name="lang-ru"></a>
 
 ## Русский
 
