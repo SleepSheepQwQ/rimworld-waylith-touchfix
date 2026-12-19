@@ -82,11 +82,11 @@ A headless pass proves managed-host startup, assembly loading, target resolution
 
 Last full CI + headless pass on `main`:
 
-- Mod source commit: `8686559e9eefa2f80e54077356cfab8c48c66eee`.
-- `ci` run: `50535795446` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
-- `headless` run: `50535795484` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, runtime resolution attempts for the `FloatMenu` / `MobileTouchInput.Process` / `LegacyMobileControls.Prefix` targets, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
-- Mod DLL: `WTIOUnifiedTouchFix.dll`, 86,528 bytes, SHA-256 `70dcd9e9b0f936ba5b62f29d33c05dbb0e6a5e388363150eacdb3220119ac65e`.
-- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 40,010 bytes, SHA-256 `47af2daf6b6644270c06b747ddf9a015949b55bfe2914faf240f91789c2984c4` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
+- Mod source commit: `89e2eb8e2e92eb7f5d896e4e425596c979318725`.
+- `ci` run: `50536289044` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
+- `headless` run: `50536289069` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, runtime resolution attempts for `FloatMenu.SetInitialSizeAndPosition` / `MobileTouchInput.Process`, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
+- Mod DLL: `WTIOUnifiedTouchFix.dll`, 86,016 bytes, SHA-256 `f95f1d22e4b5eb29c78cacdda9a4af6cd5c491c36f08b09aa62c51cf2daf4358`.
+- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 39,744 bytes, SHA-256 `4a88661ae9cdeb7ba14c48a040dcb3b3c4612009faf7cb95ddd799bd92a3f7ed` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
 - Stock CoreCLR limitation: Harmony detours fail with `MonoMod.Core.Platforms.PlatformTriple.CreateCurrentSystem()` `NotImplementedException`; the headless gate accepts only that exact failure mode and still requires all 0.0.47 targets to resolve.
 - `contract-0047` artifacts record no managed references to the PortUI engine, confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains, and pin `WindowStackOnGUI`, `Window.windowRect`, `LegacyMobileControls.UiRegions()`, `FloatMenu.vanishIfMouseDistant` / cursor placement, absolute Cursor/Tap coordinates, delta Pan/Scroll coordinates, and the locked PortUI queue used by the touch-UI guard.
 - Android-only injection/prepatcher layer: replaced by `ci/headlessshim/` no-op shims for the headless run; this layer is not validated by CI.
