@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Reflection;
-using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -15,18 +14,17 @@ namespace AgentTouchFix
     /// false, so a tap on a FloatMenu option, Architect/Animals panel, bottom-bar button or gizmo
     /// can also be replayed against the map behind it.
     ///
-    /// Two source-level guards match vanilla input ordering:
+    /// Three source-level guards match vanilla behavior:
     ///   1. The first absolute point of a queued touch batch is hit-tested against active Window
     ///      rectangles and PortUI's published UI regions on the Unity main thread.
     ///   2. A visible/recent FloatMenu owns the queued command stream, including a click just
     ///      outside the menu that closes it.
-    ///   3. Touch-originated FloatMenus are positioned directly from the latest touch point, and
-    ///      PortUI's auto-close of the Architect tab when selecting a place designator is undone.
+    ///   3. Touch-originated FloatMenus use the latest finger point with vanilla offset/clamping
+    ///      and do not auto-close because the virtual cursor is parked or stale.
     ///
-    /// When either owns the gesture, PortUI's locked pending list is cleared before
-    /// <c>MobileTouchInput.Process</c> runs. The original menu drawing, transparency, click
-    /// outside and camera behavior remain untouched. Tap and QuickOrderWheel prefixes provide a
-    /// fail-soft second layer if PortUI's private queue shape ever changes.
+    /// When UI or a menu owns the gesture, PortUI's locked pending list is cleared before
+    /// <c>MobileTouchInput.Process</c> runs. Menu actions and transitions (including opening a
+    /// material selection) remain vanilla. Tap and QuickOrderWheel prefixes are fail-soft guards.
     /// </summary>
     internal static class TouchUiPatches
     {
@@ -60,7 +58,6 @@ namespace AgentTouchFix
         private static long _latestTouchAt = NoTouch;
         private static float _latestTouchX;
         private static float _latestTouchY;
-        private static bool _architectOpenBeforePortPrefix;
 
         internal static void ResetRuntime()
         {
@@ -69,7 +66,6 @@ namespace AgentTouchFix
             _recentWindowCount = 0;
             _fallbackBlock = false;
             _latestTouchAt = NoTouch;
-            _architectOpenBeforePortPrefix = false;
         }
 
         private static long Now()
@@ -233,31 +229,6 @@ namespace AgentTouchFix
                 x = _latestTouchX;
                 y = _latestTouchY;
                 return true;
-            }
-        }
-
-        /// <summary>
-        /// PortUI's LegacyMobileControls.Prefix intentionally closes the Architect tab after a
-        /// place designator becomes active. Vanilla leaves that tab open, so record its state
-        /// around the original method and restore it only when PortUI closed it in this call.
-        /// </summary>
-        internal static void LegacyMobilePrefix_Prefix()
-        {
-            _architectOpenBeforePortPrefix = TouchFixSettingsMod.TouchUiFixEnabled
-                && Find.MainTabsRoot != null
-                && Find.MainTabsRoot.OpenTab == MainButtonDefOf.Architect;
-        }
-
-        internal static void LegacyMobilePrefix_Postfix()
-        {
-            bool restore = _architectOpenBeforePortPrefix;
-            _architectOpenBeforePortPrefix = false;
-            if (!restore || !TouchFixSettingsMod.TouchUiFixEnabled) return;
-
-            if (Find.MainTabsRoot.OpenTab == null
-                && Find.DesignatorManager.SelectedDesignator is Designator_Place)
-            {
-                Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Architect, false);
             }
         }
 

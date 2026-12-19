@@ -467,12 +467,6 @@ namespace AgentTouchFix
                 MI(typeof(TouchUiPatches), "MobileTouchProcess_Postfix"),
                 -1, ref ok, ref skipped, ref failed);
 
-            Add("PortUI.LegacyMobileControls.Prefix",
-                () => Refl.M(Refl.TPrefer("PortUI", "PortUI.LegacyMobileControls"), "Prefix"),
-                MI(typeof(TouchUiPatches), "LegacyMobilePrefix_Prefix"),
-                MI(typeof(TouchUiPatches), "LegacyMobilePrefix_Postfix"),
-                -1, ref ok, ref skipped, ref failed);
-
             // v9: NO AndroidMemoryAndGcGovernor patch of any kind. v7 skipped the second of the two
             // texture releases a pressure event produced and v8 answered TRIM_MEMORY_UI_HIDDEN(20)
             // with Request(1); both touched the texture/memory path and are gone for good. The grey /

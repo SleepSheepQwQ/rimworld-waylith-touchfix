@@ -144,7 +144,7 @@ jobs:
           done
           for t in Verse.WindowStack.WindowStackOnGUI Verse.FloatMenu.SetInitialSizeAndPosition \
                    Verse.FloatMenu.DoWindowContents Verse.FloatMenu.PreOptionChosen \
-                   PortUI.MobileTouchInput.Process PortUI.LegacyMobileControls.Prefix; do
+                   PortUI.MobileTouchInput.Process; do
             strings -el "$DLL" | grep -q "$t" \
               || { echo "ERROR: context-menu patch target '$t' missing from the DLL"; exit 1; }
           done

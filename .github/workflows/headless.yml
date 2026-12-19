@@ -243,7 +243,6 @@ jobs:
           grep -aF 'Verse.FloatMenu.DoWindowContents' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.WindowStack.WindowStackOnGUI' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.FloatMenu.SetInitialSizeAndPosition' "$PWD/out/agenttouchfix.log"
-          grep -aF 'PortUI.LegacyMobileControls.Prefix' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.FloatMenu.PreOptionChosen' "$PWD/out/agenttouchfix.log"
           grep -aF 'PortUI.MobileTouchInput.Process' "$PWD/out/agenttouchfix.log"
 

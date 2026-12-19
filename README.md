@@ -12,7 +12,6 @@ Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
 
 - **Menu position:** `FloatMenu.SetInitialSizeAndPosition` normally reads the virtual cursor. Touch-originated menus now use the latest finger point with vanilla offset/clamping; cursor-distance auto-close is disabled so stale touch cursors cannot collapse them.
 - **Click-through:** `FloatMenu`/`MainTabWindow` keep `absorbInputAroundWindow=false`. A main-thread guard hit-tests live and recent `Window` rects plus `LegacyMobileControls.UiRegions()`; when UI owns the gesture it clears queued map commands and skips map dispatch.
-- **Architect panel:** PortUI's `LegacyMobileControls.Prefix` auto-closes it when selecting a place designator; the mod restores it so building/material selection matches vanilla.
 - **Other fixes:** tooltips/cursor lifecycle, precise selection, checkboxes, optional IME recovery, developer tools, building double-tap selection, and English / 简体中文 / Русский settings.
 
 **Languages:** [English](#lang-en) · [简体中文](#lang-zh) · [Русский](#lang-ru)
@@ -57,7 +56,7 @@ Enable the mod and restart the game. Disable the original AgentTouchFix and any 
 1. **Developer tools respond to touch** — the tapped cell and position are pinned for the armed tool, long press disarms it, and same-frame double firing is blocked.
 2. **Legacy two-finger gesture recovery** — the old `RwHost` engine leaves `state = Ignore` in `SecondUp`, so the mod keeps that marker and re-arms the remaining finger as a pan on its next `Move`. Waylith 0.0.47's `PortUI.dll` instead contains an unreferenced `Ports1de.TouchGestureEngine` and receives semantic signals through `MobileTouchInput.Enqueue`; patching that dead copy would be a false fix, so the switch is `N/A` on 0.0.47.
 3. **Tooltip and cursor release** — tooltips are suppressed after a tap, movement keeps a gesture suppressed instead of being mistaken for a hold, and only a stationary 500 ms hold allows the tip. Cursor parking is deferred until PortUI has interpreted the gesture and no touch `FloatMenu` owns input.
-4. **Touch menus and UI click-through** — touch-originated `FloatMenu` instances are placed from the latest finger point with vanilla offset/clamping, and cursor-distance auto-close cannot collapse them. PortUI's automatic closing of the Architect tab after choosing a place designator is reversed. Live/recent `Window` rects and PortUI UI regions prevent taps on menus, Architect/Animals, bottom-bar buttons or gizmos from being replayed on the map.
+4. **Touch menus and UI click-through** — touch-originated `FloatMenu` instances are placed from the latest finger point with vanilla offset/clamping, and cursor-distance auto-close cannot collapse them. Live/recent `Window` rects and PortUI UI regions prevent taps on menus, Architect/Animals, bottom-bar buttons or gizmos from being replayed on the map. Native menu transitions, including opening a material-selection menu, remain untouched.
 5. **Precise entity selection** — enabled by default. A tap on an empty cell skips PortUI's 5×5 / 28.8 px radius search and stays on the tapped cell. The optional `.pick` file can override the mode to `port`.
 6. **Checkbox interaction fix** — swallows the port's phantom second press that makes checkboxes snap back.
 7. **IME text recovery** — experimental and disabled by default. When enabled and the game restarts, a commit from the same window is accepted if the exact field geometry changed.
@@ -170,7 +169,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 1. **开发者工具支持触控**——工具会使用点击的格子和地图位置，长按卸下工具，并防止同帧重复触发。
 2. **旧版 `RwHost` 双指手势恢复**——旧引擎在 `SecondUp` 后停留在 `state = Ignore`，模组保留这个标记并在下一次 `Move` 时把剩余手指重新挂成 pan。Waylith 0.0.47 的 `PortUI.dll` 里虽然有同名 `Ports1de.TouchGestureEngine`，但没有任何托管调用方，语义信号实际通过 `MobileTouchInput.Enqueue` 从外部送入；给无调用方的副本打补丁属于假修复，所以该开关在 0.0.47 上明确显示 `N/A`。
 3. **提示框与光标释放**——点击后抑制提示框；发生拖动/平移等移动时会保持抑制，不会被误判为长按；只有静止按住 500 ms 才允许显示。光标停车会延后到 PortUI 处理完手势且没有触控 `FloatMenu` 占用输入之后。
-4. **触控菜单与界面防穿透**——触控打开的 `FloatMenu` 直接按最近手指坐标定位，并使用原版的 4 px 偏移和屏幕边界限制；触控菜单不再因虚拟光标距离而自动收起。PortUI 在选择放置工具后自动关闭 Architect 面板的行为也已撤销。当前/刚绘制的 `Window` 矩形与 PortUI UI 区域共同阻止菜单、建筑/动物面板、底栏按钮和 gizmo 的点击穿透到地图。
+4. **触控菜单与界面防穿透**——触控打开的 `FloatMenu` 直接按最近手指坐标定位，并使用原版的 4 px 偏移和屏幕边界限制；触控菜单不再因虚拟光标距离而自动收起。当前/刚绘制的 `Window` 矩形与 PortUI UI 区域共同阻止菜单、建筑/动物面板、底栏按钮和 gizmo 的点击穿透到地图；包括材料选择菜单在内的原生菜单切换流程保持不变。
 5. **精确实体选择**——默认开启。点击空格子时跳过 PortUI 的 5×5 / 28.8 px 搜索，停留在实际点击格。可用 `.pick` 文件强制切回 `port`。
 6. **复选框修复**——吞掉移植层重复发送的第二次按下，避免复选框自己弹回。
 7. **IME 文本恢复**——实验功能，默认关闭；启用后需要重启。精确字段匹配失败时，接受同窗口的一次输入法提交。
@@ -280,7 +279,7 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 1. **Инструменты разработчика:** касание запускает выбранный инструмент, долгое нажатие снимает его, подавляется повторный запуск в том же кадре.
 2. **Восстановление после двух пальцев (только старый `RwHost`):** старое ядро оставляет `state = Ignore` после `SecondUp`, поэтому мод сохраняет маркер и при следующем `Move` снова включает оставшийся палец как pan. В Waylith 0.0.47 в `PortUI.dll` есть неиспользуемая копия `Ports1de.TouchGestureEngine` без управляемых вызовов, а семантические сигналы поступают через `MobileTouchInput.Enqueue` из внешнего контура; патчить мёртвую копию было бы ложным исправлением, поэтому переключатель в 0.0.47 явно показывает `N/A`.
 3. **Подсказки и курсор:** подсказки подавляются после касания; перемещение остаётся подавленным; только неподвижное удержание 500 мс показывает подсказку. Парковка курсора отложена до завершения обработки жеста PortUI и закрытия сенсорного `FloatMenu`.
-4. **Сенсорные меню и защита от проникновения ввода:** `FloatMenu`, открытый касанием, размещается по последней точке пальца с исходным смещением 4 px и ограничением экрана; автозакрытие по расстоянию курсора отключено. Автоматическое закрытие вкладки Architect после выбора размещаемого объекта отменено. Проверка активных/недавних `Window` и областей PortUI не позволяет нажатиям на меню, Architect/Animals, нижнюю панель и gizmo повторяться на карте.
+4. **Сенсорные меню и защита от проникновения ввода:** `FloatMenu`, открытый касанием, размещается по последней точке пальца с исходным смещением 4 px и ограничением экрана; автозакрытие по расстоянию курсора отключено. Проверка активных/недавних `Window` и областей PortUI не позволяет нажатиям на меню, Architect/Animals, нижнюю панель и gizmo повторяться на карте. Штатные переходы меню, включая открытие выбора материала, не изменяются.
 5. **Точный выбор:** по умолчанию пропускается поиск PortUI в радиусе 28,8 px; файл `.pick` может вернуть режим `port`.
 6. **Флажки:** подавляется фантомное второе нажатие, из-за которого флажок отскакивал.
 7. **IME:** экспериментальное восстановление текста, по умолчанию выключено; требуется перезапуск.

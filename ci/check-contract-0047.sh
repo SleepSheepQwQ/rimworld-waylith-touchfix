@@ -92,8 +92,6 @@ for dll in "$dlls"/*.dll "$root"/ci/deps/*.dll; do
     require 'MobileTouchInput.Process(' "$controls_file"
     require 'public static Rect[] UiRegions()' "$controls_file"
     require 'drawing.Add(new Rect(0f, (float)UI.screenHeight - 64f, UI.screenWidth, 64f));' "$controls_file"
-    require 'if (Find.MainTabsRoot.OpenTab == MainButtonDefOf.Architect)' "$controls_file"
-    require 'Find.MainTabsRoot.SetCurrentTab(null);' "$controls_file"
     echo '[contract] LegacyMobileControls drives MobileTouchInput.Process'
   fi
   while IFS= read -r source; do

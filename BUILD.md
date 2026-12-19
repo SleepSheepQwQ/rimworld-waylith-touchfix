@@ -26,7 +26,6 @@ The source namespace remains `AgentTouchFix` internally, and the `agenttouchfix.
 - Precise selection filters only real selection taps. Developer-tool snapping and building double-tap enter an unfiltered candidate query, so PortUI's radius proposals remain available before their own footprint/16 dp rules are applied.
 - The tooltip and cursor-parking path uses `UnityEngine.InputSystem.InputSystem.QueueMouseMove(Vector2)` on 0.0.47, with a legacy `RwHost.Native.glfwAndroidPushCursorPos` fallback for older builds.
 - `Verse.FloatMenu.SetInitialSizeAndPosition` normally places a menu from `UI.MousePositionOnUIInverted`, while `UpdateBaseColor` closes it when the cursor is more than 95 px away. Touch menus now compute their rect from the latest finger point through `TouchMenuPlacement` (vanilla 4 px shift and screen clamp), set `vanishIfMouseDistant=false`, and keep cursor parking deferred until `MobileTouchInput.Process` completes and no menu owns input.
-- `PortUI.LegacyMobileControls.Prefix` explicitly calls `MainTabsRoot.SetCurrentTab(null)` when a place designator becomes active. A surrounding prefix/postfix pair restores the Architect tab only when PortUI closed it inside that call, preserving vanilla browsing/material-selection behavior.
 - Vanilla `FloatMenu` and `MainTabWindow` deliberately leave `Window.absorbInputAroundWindow` false, while `MobileTouchInput.Process` is the only map-input path that tests that flag. The touch-UI guard stores the first absolute point of each queued batch off-thread, hit-tests it on the main thread against active/recent `Window.windowRect` and `LegacyMobileControls.UiRegions()`, and also tracks `FloatMenu.DoWindowContents` / `FloatMenu.PreOptionChosen`. When UI owns the gesture it drains PortUI's locked pending queue before `Process`; defensive Tap/QuickOrderWheel prefixes cover queue-contract drift. Vanilla window transparency, bottom-bar handling and click-outside behavior are unchanged.
 - `RwHost.MainActivity` mouse/key lifecycle patches are installed only when `RwHost` is present. The settings UI shows those legacy switches as `N/A` / `不可用` / `Н/Д` on 0.0.47 because `WindowInputBridge.OnFocusChanged` calls `InputSystem.ResetAllInput()` upstream.
 - The in-game settings UI uses RimWorld Keyed translations via `.Translate()` and follows the game language: English, Simplified Chinese, and Russian are shipped under `Languages/`, and other languages fall back to English.
@@ -56,8 +55,8 @@ The artifact name is `WTIOUnifiedTouchFix.zip`. The build stage rejects vanilla/
 ## CI gates
 
 - `build-mod`: builds the mod, runs the Harmony generic-prefix probe, stages and zips the mod, and runs reference/removal/switch assertions.
-- `contract-0047`: decompiles the actual `Ports1de.TouchSignal`, `PortUI.MobileTouchInput`, `PortUI.MobileSelectionController`, `Ports1de.TextEditMailbox`, `Ports1de.TextEditTarget`, `UnityEngine.InputSystem.InputSystem`, `RimWorldWaylith.WindowInputBridge`, `Verse.TooltipHandler`, `Verse.FloatMenu`, `Verse.FloatMenuMap`, `Verse.Window`, and `Verse.WindowStack` types, plus the full `PortUI.dll` project. It verifies that `Ports1de.TouchGestureEngine` has no managed caller, that `NativeTextBridge` drives `TextEditMailbox.TryTake/Begin/Complete`, and that `LegacyMobileControls` publishes `UiRegions()` and pumps `MobileTouchInput.Process`; it also asserts `Window.windowRect`, menu placement/override chain, locked queue fields, barrier predicate, method signatures, and focus-reset call used by the mod.
-- `unit-tests`: touch-UI batch ownership, context-menu hand-off boundaries, GUI.Button checkbox simulation, toggle logic, drag probe, and widget dedupe probe.
+- `contract-0047`: decompiles the actual `Ports1de.TouchSignal`, `PortUI.MobileTouchInput`, `PortUI.MobileSelectionController`, `Ports1de.TextEditMailbox`, `Ports1de.TextEditTarget`, `UnityEngine.InputSystem.InputSystem`, `RimWorldWaylith.WindowInputBridge`, `Verse.TooltipHandler`, `Verse.FloatMenu`, `Verse.FloatMenuMap`, `Verse.Window`, and `Verse.WindowStack` types, plus the full `PortUI.dll` project. It verifies that `Ports1de.TouchGestureEngine` has no managed caller and that `NativeTextBridge` drives `TextEditMailbox.TryTake/Begin/Complete`; it also pins `LegacyMobileControls.UiRegions()`, `FloatMenu.vanishIfMouseDistant` / `SetInitialSizeAndPosition`, locked queue fields, hit-test barrier, absolute/delta signal coordinates, menu overrides, and focus reset.
+- `unit-tests`: touch-menu placement/clamping, touch-UI batch ownership, context-menu hand-off boundaries, GUI.Button checkbox simulation, toggle logic, drag probe, and widget dedupe probe.
 - `host`: metadata/static assertions over the real game assemblies.
 - `build-devtools`: builds the separate developer-tools project.
 
@@ -70,7 +69,7 @@ The workflow:
 1. builds the mod and installs it under `run/Mods/sleepsheep.waylith.wtio`;
 2. adds `sleepsheep.waylith.wtio` to the deterministic `ModsConfig.xml`;
 3. creates `agenttouchfix.diag` explicitly and boots the real host with `-QuitAfterBoot -Verbose`; ordinary builds do not write that file or create a log while the switch is off;
-4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and runtime resolution attempts for `Verse.WindowStack.WindowStackOnGUI`, `Verse.FloatMenu.DoWindowContents`, `Verse.FloatMenu.PreOptionChosen`, and `PortUI.MobileTouchInput.Process` in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
+4. requires `initialize finished`, `exit_code=0`, resolved `TouchSignal` names, the explicit pointer-recovery `N/A` marker for the unreferenced PortUI engine, the InputSystem cursor backend, and runtime resolution attempts for `WindowStackOnGUI`, `FloatMenu.SetInitialSizeAndPosition`, `FloatMenu.DoWindowContents`, `FloatMenu.PreOptionChosen`, and `MobileTouchInput.Process` in `agenttouchfix.log`; if `patch summary` has failures, every one must be the known stock-CoreCLR `MonoMod` detour factory `NotImplementedException`;
 5. restores the vanilla config and runs the existing icon scenario.
 
 For the .NET 10 runner, the CI-only `ci/depsresolver` startup hook redirects the four 11.0.0 framework-shadowed assemblies (`System.Text.Json`, `DiagnosticSource`, `IO.Pipelines`, `Text.Encodings.Web`) to the copies in the run directory, matching the game's app-local loading behavior.
@@ -83,13 +82,13 @@ A headless pass proves managed-host startup, assembly loading, target resolution
 
 Last full CI + headless pass on `main`:
 
-- Mod source commit: `fdb590f58e55db706c55ee59dd6423a5da13eb73` (touch-UI behavior from `219fb29` + `81c02bc`; coordinate contract from `fdb590f`).
-- `ci` run: `50528553810` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
-- `headless` run: `50528553829` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, runtime resolution attempts for `WindowStackOnGUI` / `FloatMenu` / `MobileTouchInput.Process`, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
-- Mod DLL: `WTIOUnifiedTouchFix.dll`, 84,480 bytes, SHA-256 `31fa06c4f0d7a272820a2cd5ff80279c57343bd5875598584347d96101dacd69`.
-- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 39,075 bytes, SHA-256 `e8c52c1296f27df22061cbdc1fd0c5d96b60c792425350620388b3b1c2a4b60f` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
+- Mod source commit: `8686559e9eefa2f80e54077356cfab8c48c66eee`.
+- `ci` run: `50535795446` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
+- `headless` run: `50535795484` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, runtime resolution attempts for the `FloatMenu` / `MobileTouchInput.Process` / `LegacyMobileControls.Prefix` targets, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
+- Mod DLL: `WTIOUnifiedTouchFix.dll`, 86,528 bytes, SHA-256 `70dcd9e9b0f936ba5b62f29d33c05dbb0e6a5e388363150eacdb3220119ac65e`.
+- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 40,010 bytes, SHA-256 `47af2daf6b6644270c06b747ddf9a015949b55bfe2914faf240f91789c2984c4` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
 - Stock CoreCLR limitation: Harmony detours fail with `MonoMod.Core.Platforms.PlatformTriple.CreateCurrentSystem()` `NotImplementedException`; the headless gate accepts only that exact failure mode and still requires all 0.0.47 targets to resolve.
-- `contract-0047` artifacts record no managed references to the PortUI engine, confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains, and pin `WindowStackOnGUI`, `Window.windowRect`, `LegacyMobileControls.UiRegions()`, absolute Cursor/Tap coordinates, delta Pan/Scroll coordinates, `FloatMenu` placement, and the locked PortUI queue used by the touch-UI guard.
+- `contract-0047` artifacts record no managed references to the PortUI engine, confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains, and pin `WindowStackOnGUI`, `Window.windowRect`, `LegacyMobileControls.UiRegions()`, `FloatMenu.vanishIfMouseDistant` / cursor placement, absolute Cursor/Tap coordinates, delta Pan/Scroll coordinates, and the locked PortUI queue used by the touch-UI guard.
 - Android-only injection/prepatcher layer: replaced by `ci/headlessshim/` no-op shims for the headless run; this layer is not validated by CI.
 
 ## Final acceptance still required
@@ -98,7 +97,7 @@ Before marking a release ready, run on a real Android device and record:
 
 - exact APK/mod artifact SHA-256, source commit, device model/Android/ABI, and active mod order;
 - base game, mod-only, diagnostic-only, mod+diagnostic, and production mod-set cold starts;
-- native two-finger gesture behavior and the explicit `N/A` presentation, tooltip hold/release, exact selection, developer-tool touch, touch-UI hit testing, Architect/Animals and bottom-bar/gizmo buttons, blueprint/stuff/zone/fold-out menu placement and no click-through, checkbox interaction, IME, and focus-loss behavior;
+- native two-finger gesture behavior and the explicit `N/A` presentation, tooltip hold/release, exact selection, developer-tool touch, touch-UI hit testing, Architect/Animals and bottom-bar/gizmo buttons, finger-anchored blueprint/stuff/zone/fold-out menus without instant distance-close or click-through, native material-menu transitions, checkbox interaction, IME, and focus-loss behavior;
 - after enabling the settings switch or creating `agenttouchfix.diag`, `agenttouchfix.log` must contain `TouchSignal observed: <Name>` lines for the signals exercised, proving the external `MobileTouchInput.Enqueue` bridge is actually live on the device;
 - native crash/tombstone/logcat absence and an explicit negative control showing the gate can fail.
 
