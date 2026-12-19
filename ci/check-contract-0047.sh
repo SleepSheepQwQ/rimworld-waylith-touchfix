@@ -177,6 +177,9 @@ signatures=(
 for sig in "${signatures[@]}"; do
   require "$sig" "$out/TouchGestureEngine.cs"
 done
+require 'Send(TouchSignal.Cursor, px, py)' "$out/TouchGestureEngine.cs"
+require 'Send(TouchSignal.Pan, num, num2)' "$out/TouchGestureEngine.cs"
+require 'Send(TouchSignal.Scroll, num, num2)' "$out/TouchGestureEngine.cs"
 
 require 'public static bool Enqueue(int signal, float x, float y)' "$out/MobileTouchInput.cs"
 require 'new TouchCommand((TouchSignal)signal, x, y)' "$out/MobileTouchInput.cs"
