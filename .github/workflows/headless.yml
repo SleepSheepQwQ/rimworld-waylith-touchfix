@@ -176,7 +176,7 @@ jobs:
           test -s "$PWD/run/RimWorldWaylith.PrepatcherCompat.dll"
           test -s "$PWD/run/Waylith.Injection.dll"
 
-      - name: 1) boot with WTIO Unified Touch Fix active
+      - name: 1a) boot with WTIO Unified Touch Fix active and logging off (default)
         run: |
           set -euo pipefail
           sudo mkdir -p /data/data/com.ports1de.waylith/files/game
@@ -187,10 +187,6 @@ jobs:
           cp mod/About.xml "$MODDIR/About/About.xml"
           cp mod/bin/Release/WTIOUnifiedTouchFix.dll "$MODDIR/Assemblies/WTIOUnifiedTouchFix.dll"
           cp -R mod/Languages/. "$MODDIR/Languages/"
-
-          # File logging is off by default. This headless evidence run explicitly opts in through
-          # the documented diagnostics override, exactly as a device investigation would.
-          touch /data/data/com.ports1de.waylith/files/game/agenttouchfix.diag
 
           CFG="$HOME/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml"
           python3 - "$CFG" <<'PY'
@@ -206,6 +202,29 @@ jobs:
           t.write(path, encoding='utf-8', xml_declaration=True)
           print('activeMods:', [li.text for li in am.findall('li')])
           PY
+
+          test ! -e /data/data/com.ports1de.waylith/files/game/agenttouchfix.diag
+          test ! -e /data/data/com.ports1de.waylith/files/game/agenttouchfix.log
+
+          export DOTNET_STARTUP_HOOKS="$PWD/run/DepsResolver.dll"
+          RUN_DIR="$PWD/run" bash ci/run.sh "$PWD/out/mod-boot.log" -QuitAfterBoot -Verbose
+          grep -aF 'initialize finished' "$PWD/out/mod-boot.log"
+          grep -aF 'exit_code=0' "$PWD/out/mod-boot.log"
+
+          if [ -e /data/data/com.ports1de.waylith/files/game/agenttouchfix.log ] \
+             || [ -e /sdcard/Download/agenttouchfix.log ]; then
+            echo 'ERROR: diagnostic log was created while the switch and override were both off' >&2
+            exit 1
+          fi
+          echo 'default silent logging: no file created or written'
+
+      - name: 1b) explicit diagnostic opt-in and mod boot markers
+        run: |
+          set -euo pipefail
+
+          # File logging is off by default. This evidence pass explicitly opts in through the
+          # documented diagnostics override, exactly as a device investigation would.
+          touch /data/data/com.ports1de.waylith/files/game/agenttouchfix.diag
 
           export DOTNET_STARTUP_HOOKS="$PWD/run/DepsResolver.dll"
           RUN_DIR="$PWD/run" bash ci/run.sh "$PWD/out/mod-boot.log" -QuitAfterBoot -Verbose
@@ -238,6 +257,7 @@ jobs:
           fi
 
           # Restore the vanilla configuration before the icon scenario runs.
+          CFG="$HOME/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml"
           cp ci/ModsConfig.xml "$CFG"
 
       - name: 2) vanilla boot only
