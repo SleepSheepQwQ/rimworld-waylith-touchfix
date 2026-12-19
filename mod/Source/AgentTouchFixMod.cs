@@ -373,6 +373,7 @@ namespace AgentTouchFix
             // Resolve the semantic 0.0.47 signal names at startup so the log proves the live enum
             // contract before the first touch event arrives.
             TouchSignals.Resolve();
+            ContextMenuPatches.ResetRuntime();
 
             Refl.Info("WTIO Unified Touch Fix " + (typeof(Bootstrap).Assembly.GetName().Version) + " bootstrapping (harmony " + H.Id + ")");
 
@@ -434,6 +435,25 @@ namespace AgentTouchFix
             // argument is a Ports1de.TouchSignal resolved by name; legacy MotionEvent is accepted.
             Add("PortUI.MobileTouchInput.Enqueue", () => Refl.M(Refl.TPrefer("PortUI", "PortUI.MobileTouchInput"), "Enqueue"),
                 MI(typeof(TooltipPatches), "Touch_Prefix"), MI(typeof(TooltipPatches), "Touch_Postfix"),
+                -1, ref ok, ref skipped, ref failed);
+
+            // FloatMenu deliberately keeps absorbInputAroundWindow=false, so PortUI's touch queue
+            // can otherwise execute the matching map action behind a menu click. Track the vanilla
+            // menu lifetime and discard queued map commands before MobileTouchInput.Process runs.
+            Add("Verse.FloatMenu.DoWindowContents",
+                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.FloatMenu"), "DoWindowContents"),
+                null, MI(typeof(ContextMenuPatches), "FloatMenuDrawn_Postfix"),
+                -1, ref ok, ref skipped, ref failed);
+
+            Add("Verse.FloatMenu.PreOptionChosen",
+                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.FloatMenu"), "PreOptionChosen"),
+                null, MI(typeof(ContextMenuPatches), "FloatMenuChosen_Postfix"),
+                -1, ref ok, ref skipped, ref failed);
+
+            Add("PortUI.MobileTouchInput.Process",
+                () => Refl.M(Refl.TPrefer("PortUI", "PortUI.MobileTouchInput"), "Process"),
+                MI(typeof(ContextMenuPatches), "MobileTouchProcess_Prefix"),
+                MI(typeof(ContextMenuPatches), "MobileTouchProcess_Postfix"),
                 -1, ref ok, ref skipped, ref failed);
 
             // v9: NO AndroidMemoryAndGcGovernor patch of any kind. v7 skipped the second of the two

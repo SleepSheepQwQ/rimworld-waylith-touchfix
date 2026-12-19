@@ -122,6 +122,24 @@ for dll_name in Assembly-CSharp.dll RimWorld.dll PortUI.dll; do
 done
 [ "$menu_types" -gt 0 ] || fail "FloatMenuMap type not found in the 0.0.47 runtime assemblies"
 
+menu_file=$(find "$out/context-menu" -type f -name '*__Verse_FloatMenuMap.cs' -print -quit)
+[ -s "$menu_file" ] || fail "Verse.FloatMenuMap source missing"
+require 'public class FloatMenuMap : FloatMenu' "$menu_file"
+require 'public FloatMenuMap(List<FloatMenuOption> options, string title, Vector3 clickPos)' "$menu_file"
+require 'public override void PreOptionChosen(FloatMenuOption opt)' "$menu_file"
+require 'base.PreOptionChosen(opt);' "$menu_file"
+
+require 'protected override void SetInitialSizeAndPosition()' "$out/FloatMenu.cs"
+require 'UI.MousePositionOnUIInverted + InitialPositionShift' "$out/FloatMenu.cs"
+require 'public virtual void PreOptionChosen(FloatMenuOption opt)' "$out/FloatMenu.cs"
+require 'public bool absorbInputAroundWindow;' "$out/Window.cs"
+require 'private static readonly object gate = new object();' "$out/MobileTouchInput.cs"
+require 'private static readonly List<TouchCommand> queue = new List<TouchCommand>();' "$out/MobileTouchInput.cs"
+require 'internal static void Process(bool enabled)' "$out/MobileTouchInput.cs"
+require 'Find.WindowStack.Windows.Any((Window w) => w.absorbInputAroundWindow)' "$out/MobileTouchInput.cs"
+require 'new FloatMenuMap(options2, title, vector)' "$out/MobileSelectionController.cs"
+echo '[contract] FloatMenuMap placement and PortUI queue ownership contracts OK'
+
 sort -u "$out/Input.assemblies.txt" -o "$out/Input.assemblies.txt"
 cat "$out/Input.assemblies.txt"
 [ -n "$(ls -A "$out/Input-references")" ] || fail "no input references found"

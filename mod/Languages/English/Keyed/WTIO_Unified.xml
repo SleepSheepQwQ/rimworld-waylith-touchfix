@@ -4,6 +4,7 @@
   <WTIO_Settings_Checkbox>Checkbox interaction fix</WTIO_Settings_Checkbox>
   <WTIO_Settings_IME>Experimental IME text recovery (restart required)</WTIO_Settings_IME>
   <WTIO_Settings_Tooltip>Tooltip suppression / cursor parking</WTIO_Settings_Tooltip>
+  <WTIO_Settings_ContextMenu>Touch context menu position and input isolation</WTIO_Settings_ContextMenu>
   <WTIO_Settings_Gesture>Multi-touch / pointer recovery</WTIO_Settings_Gesture>
   <WTIO_Settings_Developer>Developer tool touch input</WTIO_Settings_Developer>
   <WTIO_Settings_DoubleTap>Building double-tap selection</WTIO_Settings_DoubleTap>

@@ -4,6 +4,7 @@
   <WTIO_Settings_Checkbox>复选框交互修复</WTIO_Settings_Checkbox>
   <WTIO_Settings_IME>实验性输入法文本恢复（需重启）</WTIO_Settings_IME>
   <WTIO_Settings_Tooltip>提示框抑制与光标停车</WTIO_Settings_Tooltip>
+  <WTIO_Settings_ContextMenu>触控弹出菜单定位与防穿透</WTIO_Settings_ContextMenu>
   <WTIO_Settings_Gesture>多指手势 / 指针恢复</WTIO_Settings_Gesture>
   <WTIO_Settings_Developer>开发者工具触控</WTIO_Settings_Developer>
   <WTIO_Settings_DoubleTap>建筑双击选择</WTIO_Settings_DoubleTap>

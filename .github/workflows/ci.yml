@@ -142,11 +142,18 @@ jobs:
             strings -el "$DLL" | grep -q "$lit" \
               || { echo "ERROR: 0.0.47 runtime marker '$lit' missing from the DLL"; exit 1; }
           done
+          for t in Verse.FloatMenu.DoWindowContents Verse.FloatMenu.PreOptionChosen \
+                   PortUI.MobileTouchInput.Process; do
+            strings -el "$DLL" | grep -q "$t" \
+              || { echo "ERROR: context-menu patch target '$t' missing from the DLL"; exit 1; }
+          done
+          strings -el "$DLL" | grep -q 'context-menu touch ownership active' \
+            || { echo "ERROR: context-menu guard marker missing from the DLL"; exit 1; }
           for lit in WTIO_Settings_Category WTIO_Settings_Checkbox WTIO_Settings_IME \
                      WTIO_Settings_Tooltip WTIO_Settings_Gesture WTIO_Settings_Developer \
                      WTIO_Settings_DoubleTap WTIO_Settings_MouseRelease WTIO_Settings_PrecisePick \
                      WTIO_Settings_Lifecycle WTIO_Settings_Logging WTIO_Settings_On WTIO_Settings_Off \
-                     WTIO_Settings_Unavailable WTIO_Settings_Footer; do
+                     WTIO_Settings_ContextMenu WTIO_Settings_Unavailable WTIO_Settings_Footer; do
             strings -el "$DLL" | grep -qx "$lit" \
               || { echo "ERROR: localization key '$lit' missing from the DLL"; exit 1; }
           done
@@ -284,6 +291,9 @@ jobs:
       # Pure-logic probes, no game / Harmony / device: the checkbox snap-back fix is settled by
       # the faithful GUI.Button simulation (guibuttonsim), and the drag/snap-back/multi-widget
       # behaviour is covered by the togglefix / toggledrag / widgetdedupe logic tests.
+      - name: Context-menu ownership policy test
+        run: dotnet run --project ci/contextmenu/ContextMenuPolicyTest.csproj -c Release
+
       - name: GUI.Button state-machine simulation (checkbox snap-back)
         run: dotnet run --project ci/guibuttonsim/guibuttonsim.csproj -c Release
 
