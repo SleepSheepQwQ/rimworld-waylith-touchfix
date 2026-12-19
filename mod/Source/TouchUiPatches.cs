@@ -1,6 +1,8 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
 using UnityEngine;
 using Verse;
 
@@ -22,9 +24,9 @@ namespace AgentTouchFix
     ///   3. Touch-originated FloatMenus use the latest finger point with vanilla offset/clamping
     ///      and do not auto-close because the virtual cursor is parked or stale.
     ///
-    /// When UI or a menu owns the gesture, PortUI's locked pending list is cleared before
-    /// <c>MobileTouchInput.Process</c> runs. Menu actions and transitions (including opening a
-    /// material selection) remain vanilla. Tap and QuickOrderWheel prefixes are fail-soft guards.
+    /// When UI or a menu owns the gesture, the existing <c>Enumerable.Any&lt;Window&gt;</c> check in
+    /// <c>MobileTouchInput.Process</c> also returns true, so PortUI stops at its native barrier.
+    /// Queue draining, menu actions and transitions (including material selection) remain vanilla.
     /// </summary>
     internal static class TouchUiPatches
     {
@@ -32,12 +34,8 @@ namespace AgentTouchFix
         private static readonly UiTouchPolicy BatchPolicy = new UiTouchPolicy();
         private static readonly object BatchLock = new object();
 
-        private static bool _queueResolved;
-        private static FieldInfo _fQueue;
-        private static FieldInfo _fGate;
-        private static bool _warned;
         private static bool _engagedLogged;
-        private static bool _fallbackBlock;
+        private static bool _blockCurrentBatch;
 
         private static bool _regionsResolved;
         private static MethodInfo _mUiRegions;
@@ -64,7 +62,7 @@ namespace AgentTouchFix
             MenuPolicy.Reset();
             lock (BatchLock) BatchPolicy.Reset();
             _recentWindowCount = 0;
-            _fallbackBlock = false;
+            _blockCurrentBatch = false;
             _latestTouchAt = NoTouch;
         }
 
@@ -95,16 +93,6 @@ namespace AgentTouchFix
             if (!TouchFixSettingsMod.TouchUiFixEnabled) return false;
             try { return MenuPolicy.OwnsTouch(Now(), HasOpenFloatMenu()); }
             catch { return false; }
-        }
-
-        /// <summary>
-        /// Used by map-action prefixes. Normally the Process prefix has already cleared the queue
-        /// and skipped the original method; this remains true as a defensive fallback when the
-        /// private queue cannot be resolved.
-        /// </summary>
-        internal static bool ShouldBlockMapAction()
-        {
-            return OwnsTouch() || _fallbackBlock;
         }
 
         /// <summary>
@@ -240,6 +228,7 @@ namespace AgentTouchFix
         /// </summary>
         internal static bool MobileTouchProcess_Prefix()
         {
+            bool openFloatMenus = HasOpenFloatMenu();
             bool menuOwns = OwnsTouch();
 
             float x = 0f, y = 0f;
@@ -250,48 +239,86 @@ namespace AgentTouchFix
             }
             bool uiOwns = TouchFixSettingsMod.TouchUiFixEnabled && havePoint && IsUiPoint(x, y);
 
-            if (!menuOwns && !uiOwns)
+            // Touch outside an open menu is the mobile equivalent of clicking outside it.
+            // Cancel through FloatMenu itself, and keep blocking the same gesture so it cannot
+            // select or order something on the map behind the closed menu.
+            if (openFloatMenus && menuOwns && havePoint && !IsInsideFloatMenu(x, y))
             {
-                _fallbackBlock = false;
-                return true;
+                CancelOpenFloatMenus();
+                menuOwns = true;
             }
 
-            if (!TryDiscardQueuedTouches())
-            {
-                // Let the original method run, but make the map-action prefixes reject the
-                // primary actions for this batch. A fresh Process clears the fallback flag.
-                _fallbackBlock = true;
-                return true;
-            }
-
-            _fallbackBlock = false;
-            if (!_engagedLogged)
+            _blockCurrentBatch = menuOwns || uiOwns;
+            if (_blockCurrentBatch && !_engagedLogged)
             {
                 _engagedLogged = true;
                 Refl.Info("touch UI owns gesture (menu=" + menuOwns + ", ui=" + uiOwns
-                    + "); queued map commands discarded");
+                    + "); map dispatch blocked by existing PortUI barrier");
             }
-            return false;
+            return true;
         }
 
         internal static void MobileTouchProcess_Postfix()
         {
-            _fallbackBlock = false;
+            _blockCurrentBatch = false;
+        }
+
+        /// <summary>
+        /// Replacement for <c>Enumerable.Any&lt;Window&gt;</c> inside MobileTouchInput.Process.
+        /// It preserves PortUI's original absorbing-window predicate and adds the touch-UI owner
+        /// decision at the existing input barrier, so the queue is drained normally and no private
+        /// queue state is mutated by reflection.
+        /// </summary>
+        internal static bool AnyInputBlockingWindow(IEnumerable<Window> windows, Func<Window, bool> absorbsInput)
+        {
+            if (windows != null && absorbsInput != null)
+            {
+                foreach (Window window in windows)
+                {
+                    if (window != null && absorbsInput(window)) return true;
+                }
+            }
+            return _blockCurrentBatch;
+        }
+
+        internal static IEnumerable<CodeInstruction> MobileTouchProcess_Transpiler(
+            IEnumerable<CodeInstruction> instructions)
+        {
+            MethodInfo replacement = typeof(TouchUiPatches).GetMethod(
+                "AnyInputBlockingWindow", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            if (replacement == null)
+                throw new InvalidOperationException("touch UI barrier replacement method not found");
+
+            List<CodeInstruction> result = new List<CodeInstruction>();
+            bool replaced = false;
+            foreach (CodeInstruction instruction in instructions)
+            {
+                MethodInfo called = instruction.operand as MethodInfo;
+                if (called != null
+                    && called.DeclaringType == typeof(System.Linq.Enumerable)
+                    && called.Name == "Any"
+                    && called.ReturnType == typeof(bool)
+                    && called.GetParameters().Length == 2)
+                {
+                    if (replaced)
+                        throw new InvalidOperationException("multiple Enumerable.Any barriers in MobileTouchInput.Process");
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = replacement;
+                    replaced = true;
+                }
+                result.Add(instruction);
+            }
+            if (!replaced)
+                throw new InvalidOperationException("MobileTouchInput.Process barrier call not found");
+            return result;
         }
 
         private static bool IsUiPoint(float rawX, float rawY)
         {
             try
             {
-                float scale = Prefs.UIScale;
-                if (scale <= 0f) return false;
-
-                // TouchSignal coordinates use physical pixels from the top-left. Window rects and
-                // LegacyMobileControls.UiRegions use logical GUI coordinates from the top-left.
-                float x = rawX / scale;
-                float y = rawY / scale;
-                if (x < 0f || y < 0f || x > UI.screenWidth || y > UI.screenHeight) return false;
-                Vector2 point = new Vector2(x, y);
+                Vector2 point;
+                if (!TryToUiPoint(rawX, rawY, out point)) return false;
 
                 WindowStack stack = Find.WindowStack;
                 if (stack != null)
@@ -307,6 +334,69 @@ namespace AgentTouchFix
                 return IsInPortUiRegions(point);
             }
             catch { return false; } // fail open: the normal map path is safer than losing input
+        }
+
+        private static bool TryToUiPoint(float rawX, float rawY, out Vector2 point)
+        {
+            point = default(Vector2);
+            float scale = Prefs.UIScale;
+            if (scale <= 0f) return false;
+
+            // TouchSignal coordinates use physical pixels from the top-left. Window rects and
+            // LegacyMobileControls.UiRegions use logical GUI coordinates from the top-left.
+            float x = rawX / scale;
+            float y = rawY / scale;
+            if (x < 0f || y < 0f || x > UI.screenWidth || y > UI.screenHeight) return false;
+            point = new Vector2(x, y);
+            return true;
+        }
+
+        private static bool IsInsideFloatMenu(float rawX, float rawY)
+        {
+            try
+            {
+                Vector2 point;
+                if (!TryToUiPoint(rawX, rawY, out point)) return false;
+                WindowStack stack = Find.WindowStack;
+                if (stack == null) return false;
+                for (int i = 0; i < stack.Windows.Count; i++)
+                {
+                    FloatMenu menu = stack.Windows[i] as FloatMenu;
+                    if (menu != null && menu.windowRect.Contains(point)) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static void CancelOpenFloatMenus()
+        {
+            try
+            {
+                WindowStack stack = Find.WindowStack;
+                if (stack == null) return;
+                List<FloatMenu> menus = new List<FloatMenu>();
+                for (int i = 0; i < stack.Windows.Count; i++)
+                {
+                    FloatMenu menu = stack.Windows[i] as FloatMenu;
+                    if (menu != null) menus.Add(menu);
+                }
+                if (menus.Count == 0) return;
+
+                // Match vanilla click-outside: close every open FloatMenu, with one cancel sound
+                // from the topmost menu.
+                for (int i = menus.Count - 2; i >= 0; i--)
+                {
+                    try { menus[i].Close(false); } catch { }
+                }
+                try { menus[menus.Count - 1].Cancel(); }
+                catch { try { menus[menus.Count - 1].Close(false); } catch { } }
+                Refl.Info("touch outside FloatMenu cancelled " + menus.Count + " menu(s)");
+            }
+            catch (Exception e)
+            {
+                Refl.Err("FloatMenu touch cancel failed: " + e.Message);
+            }
         }
 
         private static bool IsInRecentWindow(Vector2 point, long now)
@@ -340,45 +430,5 @@ namespace AgentTouchFix
             return false;
         }
 
-        private static bool TryDiscardQueuedTouches()
-        {
-            if (!_queueResolved)
-            {
-                _queueResolved = true;
-                Type type = Refl.TPrefer("PortUI", "PortUI.MobileTouchInput");
-                _fQueue = Refl.F(type, "queue");
-                _fGate = Refl.F(type, "gate");
-                if (_fQueue == null || _fGate == null)
-                {
-                    if (!_warned)
-                    {
-                        _warned = true;
-                        Refl.Warn("MobileTouchInput queue/gate not resolved; touch UI guard uses map-action fallback");
-                    }
-                    return false;
-                }
-            }
-
-            try
-            {
-                object gate = _fGate.GetValue(null);
-                IList queue = _fQueue.GetValue(null) as IList;
-                if (gate == null || queue == null) return false;
-                lock (gate)
-                {
-                    queue.Clear();
-                }
-                return true;
-            }
-            catch (Exception e)
-            {
-                if (!_warned)
-                {
-                    _warned = true;
-                    Refl.Warn("MobileTouchInput queue clear failed: " + e.Message);
-                }
-                return false;
-            }
-        }
     }
 }

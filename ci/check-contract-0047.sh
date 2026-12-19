@@ -135,16 +135,18 @@ require 'protected override void SetInitialSizeAndPosition()' "$out/FloatMenu.cs
 require 'UI.MousePositionOnUIInverted + InitialPositionShift' "$out/FloatMenu.cs"
 require 'public bool vanishIfMouseDistant = true;' "$out/FloatMenu.cs"
 require 'public virtual void PreOptionChosen(FloatMenuOption opt)' "$out/FloatMenu.cs"
+require 'public void Cancel()' "$out/FloatMenu.cs"
+require 'closeOnClickedOutside = true;' "$out/FloatMenu.cs"
 require 'public Rect windowRect;' "$out/Window.cs"
 require 'public void WindowStackOnGUI()' "$out/WindowStack.cs"
 require 'public bool absorbInputAroundWindow;' "$out/Window.cs"
-require 'private static readonly object gate = new object();' "$out/MobileTouchInput.cs"
-require 'private static readonly List<TouchCommand> queue = new List<TouchCommand>();' "$out/MobileTouchInput.cs"
 require 'internal static void Process(bool enabled)' "$out/MobileTouchInput.cs"
 require 'Find.WindowStack.Windows.Any((Window w) => w.absorbInputAroundWindow)' "$out/MobileTouchInput.cs"
+barrier_count=$(grep -Fc 'Find.WindowStack.Windows.Any((Window w) => w.absorbInputAroundWindow)' "$out/MobileTouchInput.cs")
+[ "$barrier_count" -eq 1 ] || fail "MobileTouchInput.Process input barrier count=$barrier_count (expected 1)"
 require 'new Vector2(touchCommand.X / Prefs.UIScale, ((float)Screen.height - touchCommand.Y) / Prefs.UIScale)' "$out/MobileTouchInput.cs"
 require 'new FloatMenuMap(options2, title, vector)' "$out/MobileSelectionController.cs"
-echo '[contract] FloatMenuMap placement and PortUI queue ownership contracts OK'
+echo '[contract] FloatMenuMap placement and PortUI input-barrier contracts OK'
 
 sort -u "$out/Input.assemblies.txt" -o "$out/Input.assemblies.txt"
 cat "$out/Input.assemblies.txt"

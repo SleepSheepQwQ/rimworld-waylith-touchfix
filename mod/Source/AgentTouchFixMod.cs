@@ -465,7 +465,8 @@ namespace AgentTouchFix
                 () => Refl.M(Refl.TPrefer("PortUI", "PortUI.MobileTouchInput"), "Process"),
                 MI(typeof(TouchUiPatches), "MobileTouchProcess_Prefix"),
                 MI(typeof(TouchUiPatches), "MobileTouchProcess_Postfix"),
-                -1, ref ok, ref skipped, ref failed);
+                -1, ref ok, ref skipped, ref failed,
+                MI(typeof(TouchUiPatches), "MobileTouchProcess_Transpiler"));
 
             // v9: NO AndroidMemoryAndGcGovernor patch of any kind. v7 skipped the second of the two
             // texture releases a pressure event produced and v8 answered TRIM_MEMORY_UI_HIDDEN(20)
@@ -648,7 +649,7 @@ namespace AgentTouchFix
         }
 
         private static void Add(string label, Func<MethodBase> target, MethodInfo prefix, MethodInfo postfix, int priority,
-            ref int ok, ref int skipped, ref int failed)
+            ref int ok, ref int skipped, ref int failed, MethodInfo transpiler = null)
         {
             try
             {
@@ -659,7 +660,7 @@ namespace AgentTouchFix
                     skipped++;
                     return;
                 }
-                if (prefix == null && postfix == null)
+                if (prefix == null && postfix == null && transpiler == null)
                 {
                     Refl.Warn("skipped (patch methods missing): " + label);
                     skipped++;
@@ -667,7 +668,8 @@ namespace AgentTouchFix
                 }
                 H.Patch(original,
                     prefix == null ? null : Refl.At(prefix, priority),
-                    postfix == null ? null : Refl.At(postfix, priority));
+                    postfix == null ? null : Refl.At(postfix, priority),
+                    transpiler == null ? null : Refl.At(transpiler, priority));
                 Refl.Info("patched " + label + " -> " + original.DeclaringType.Assembly.GetName().Name + "!"
                     + original.DeclaringType.FullName + "." + original.Name);
                 ok++;

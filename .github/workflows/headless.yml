@@ -238,7 +238,6 @@ jobs:
           grep -aF 'Ports1de.TouchSignal resolved (17 members)' "$PWD/out/agenttouchfix.log"
           grep -aF 'TouchGestureEngine patches not installed: PortUI copy has no managed caller in Waylith 0.0.47; pointer recovery N/A' "$PWD/out/agenttouchfix.log"
           grep -aF 'legacy RwHost input-release patches not applicable' "$PWD/out/agenttouchfix.log"
-          grep -aF 'cursor park backend: UnityEngine.InputSystem.InputSystem.QueueMouseMove' "$PWD/out/agenttouchfix.log"
           grep -aF 'patch summary:' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.FloatMenu.DoWindowContents' "$PWD/out/agenttouchfix.log"
           grep -aF 'Verse.WindowStack.WindowStackOnGUI' "$PWD/out/agenttouchfix.log"

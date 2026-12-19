@@ -387,10 +387,6 @@ namespace AgentTouchFix
         internal static bool Tap_Prefix(object[] __args)
         {
             if (__args == null || __args.Length == 0) return true;
-            // A touch menu's own click can close the window before PortUI drains the matching
-            // TouchSignal. Never let that same gesture select/order something behind the menu.
-            if (TouchUiPatches.ShouldBlockMapAction()) return false;
-
             try
             {
                 if (CurTool == null)
@@ -461,8 +457,6 @@ namespace AgentTouchFix
         /// </summary>
         internal static bool QuickOrderWheel_Prefix(object[] __args)
         {
-            // Open menus own the gesture; do not open the quick-order wheel behind them.
-            if (TouchUiPatches.ShouldBlockMapAction()) return false;
             if (!TouchFixSettingsMod.DevFixEnabled) return true;
             try
             {

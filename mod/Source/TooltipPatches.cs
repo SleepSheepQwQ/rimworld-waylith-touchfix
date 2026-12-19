@@ -7,12 +7,13 @@ namespace AgentTouchFix
     /// <summary>
     /// v9: files/game/agenttouchfix.tips decides what happens to tooltips under a finger.
     ///
-    ///   park     (default) - after the last finger goes up the virtual cursor is pushed off
-    ///                        screen, so nothing under the tap stays hovered; the TipRegion
-    ///                        suppression below stays installed as a second line of defence.
+    ///   park     (default) - on the legacy RwHost chain, push the virtual cursor off screen
+    ///                        after the last finger leaves. On 0.0.47 semantic touch, cursor
+    ///                        movement is disabled because it breaks menu placement and can turn
+    ///                        a held pointer into an off-screen drag-box origin.
     ///   suppress           - only the TipRegion suppression (no cursor movement).
     ///   off                - no suppression at all; the TipRegion prefix is installed but returns
-    ///                        immediately (pass-through), and the cursor is never moved.
+    ///                        immediately (pass-through).
     ///
     /// Read once from Bootstrap, before the first Repaint can register a tip.
     /// </summary>
@@ -415,19 +416,17 @@ namespace AgentTouchFix
                 + " allowed=hold/real-mouse hold=" + _allowedHold
                 + " real-mouse=" + _allowedMouse
                 + " idle=" + _allowedIdle
-                + (TipMode.Mode == TipMode.Park ? " parked=" + CursorPark.Parks : ""));
+                + (CursorPark.Parks > 0 ? " parked=" + CursorPark.Parks : ""));
         }
     }
 
     /// <summary>
-    /// v9/v11 park: after the last finger leaves the screen nothing on the map/UI should stay
-    /// hovered, but the port leaves the virtual cursor sitting on the tap point. 0.0.47 routes
-    /// pointer state through UnityEngine.InputSystem, so QueueMouseMove(-1,-1) is the primary
-    /// backend. Legacy RwHost builds fall back to Native.glfwAndroidPushCursorPos. Both are
-    /// resolved by reflection so the mod keeps zero compile-time game/Unity references.
+    /// Legacy RwHost cursor parking. Older hosts leave the virtual cursor on the last touch and
+    /// need QueueMouseMove(-1,-1) or Native.glfwAndroidPushCursorPos to clear hover state.
+    /// Waylith 0.0.47 uses semantic TouchSignals; TooltipHandler is suppressed directly and this
+    /// legacy cursor movement is not used, avoiding bottom-left menus and phantom drag boxes.
     ///
-    /// Enabled in TipMode.Park only. One push per frame at most, because both legacy touch chains
-    /// can report the same release.
+    /// Resolved by reflection so the legacy backend remains soft when RwHost is absent.
     /// </summary>
     internal static class CursorPark
     {
@@ -448,8 +447,6 @@ namespace AgentTouchFix
         private static long _lastLogMs = -100000L;
 
         internal static long Parks { get { return _parks; } }
-
-        internal static bool Preflight() { return Resolve(); }
 
         private static bool Resolve()
         {
@@ -577,12 +574,6 @@ namespace AgentTouchFix
             }
         }
 
-        /// <summary>Park the virtual cursor after a gesture that ends the map interaction.</summary>
-        internal static void OnSignal(int signal)
-        {
-            if (TouchSignals.IsFinalGestureEnd(signal)) ParkOnce("touch gesture ended");
-        }
-
         /// <summary>
         /// Legacy RwHost chain: called after the original OnTouch handler pushed the click.
         /// </summary>
@@ -662,8 +653,10 @@ namespace AgentTouchFix
         }
 
         /// <summary>
-        /// 0.0.47: park after a gesture-end TouchSignal. Legacy builds park after the final
-        /// MotionEvent up/cancel. CursorPark de-duplicates calls within the same frame.
+        /// Legacy RwHost builds park after the final MotionEvent up/cancel. On 0.0.47 the semantic
+        /// TouchSignal path relies on TooltipHandler suppression and never moves the virtual cursor
+        /// off screen; doing so can turn a held pointer into an off-screen drag-box origin and moves
+        /// native FloatMenus into the bottom-left corner.
         /// </summary>
         internal static void Touch_Postfix(object[] __args)
         {
@@ -671,8 +664,7 @@ namespace AgentTouchFix
             {
                 if (__args == null || __args.Length == 0) return;
                 object a = __args[0];
-                if (a is int) CursorPark.OnSignal((int)a);
-                else CursorPark.OnGestureEvent(a);
+                if (!(a is int)) CursorPark.OnGestureEvent(a);
             }
             catch (Exception e) { Refl.Err("touch park postfix: " + e.Message); }
         }
@@ -725,9 +717,8 @@ namespace AgentTouchFix
             Refl.Info("tooltip: patched " + ok + "/" + (ok + failed) + " TipRegion+TipRegionByKey overload(s)"
                 + (failed > 0 ? " FAILED=" + failed : "")
                 + " - tips mode=" + TipMode.ModeName(TipMode.Mode)
-                + (TipMode.Mode == TipMode.Park ? " (cursor parked on release)" : "")
+                + (TouchFixSettingsMod.TooltipFixEnabled ? "" : " (disabled)")
                 + ", hold >= " + TouchActivity.HoldMs + " ms allows the tip, release keeps it " + TouchActivity.PostAllowMs + " ms");
-            if (TipMode.Mode == TipMode.Park) CursorPark.Preflight();
         }
     }
 }
