@@ -592,7 +592,7 @@ namespace AgentTouchFix
         internal static void OnSignal(int signal)
         {
             if (!TouchSignals.IsFinalGestureEnd(signal)) return;
-            if (TouchFixSettingsMod.ContextMenuFixEnabled)
+            if (TouchFixSettingsMod.TouchUiFixEnabled)
                 RequestPark("touch gesture ended");
             else
                 ParkOnce("touch gesture ended"); // option disabled: preserve the old ordering
@@ -615,7 +615,7 @@ namespace AgentTouchFix
                 return;
             }
 
-            if (ContextMenuPatches.OwnsTouch()) return;
+            if (TouchUiPatches.OwnsTouch()) return;
 
             string reason = _pendingReason;
             _pending = false;
@@ -682,7 +682,19 @@ namespace AgentTouchFix
             {
                 if (__args == null || __args.Length == 0) return true;
                 object a = __args[0];
-                if (a is int) TouchActivity.NoteSignal((int)a);
+                if (a is int)
+                {
+                    int signal = (int)a;
+                    float x = 0f, y = 0f;
+                    try
+                    {
+                        if (__args.Length > 1 && __args[1] != null) x = Convert.ToSingle(__args[1]);
+                        if (__args.Length > 2 && __args[2] != null) y = Convert.ToSingle(__args[2]);
+                    }
+                    catch { }
+                    TouchUiPatches.ObserveQueuedTouch(signal, x, y);
+                    TouchActivity.NoteSignal(signal);
+                }
                 else if (a != null) TouchActivity.Note(a);   // legacy MotionEvent path
             }
             catch (Exception e) { Refl.Err("touch stamp prefix: " + e.Message); }

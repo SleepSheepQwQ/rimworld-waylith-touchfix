@@ -90,6 +90,8 @@ for dll in "$dlls"/*.dll "$root"/ci/deps/*.dll; do
     controls_file="$project_dir/PortUI/LegacyMobileControls.cs"
     [ -s "$controls_file" ] || fail "PortUI.LegacyMobileControls source missing"
     require 'MobileTouchInput.Process(' "$controls_file"
+    require 'public static Rect[] UiRegions()' "$controls_file"
+    require 'drawing.Add(new Rect(0f, (float)UI.screenHeight - 64f, UI.screenWidth, 64f));' "$controls_file"
     echo '[contract] LegacyMobileControls drives MobileTouchInput.Process'
   fi
   while IFS= read -r source; do
@@ -132,11 +134,14 @@ require 'base.PreOptionChosen(opt);' "$menu_file"
 require 'protected override void SetInitialSizeAndPosition()' "$out/FloatMenu.cs"
 require 'UI.MousePositionOnUIInverted + InitialPositionShift' "$out/FloatMenu.cs"
 require 'public virtual void PreOptionChosen(FloatMenuOption opt)' "$out/FloatMenu.cs"
+require 'public Rect windowRect;' "$out/Window.cs"
+require 'public virtual void WindowOnGUI()' "$out/Window.cs"
 require 'public bool absorbInputAroundWindow;' "$out/Window.cs"
 require 'private static readonly object gate = new object();' "$out/MobileTouchInput.cs"
 require 'private static readonly List<TouchCommand> queue = new List<TouchCommand>();' "$out/MobileTouchInput.cs"
 require 'internal static void Process(bool enabled)' "$out/MobileTouchInput.cs"
 require 'Find.WindowStack.Windows.Any((Window w) => w.absorbInputAroundWindow)' "$out/MobileTouchInput.cs"
+require 'new Vector2(touchCommand.X / Prefs.UIScale, ((float)Screen.height - touchCommand.Y) / Prefs.UIScale)' "$out/MobileTouchInput.cs"
 require 'new FloatMenuMap(options2, title, vector)' "$out/MobileSelectionController.cs"
 echo '[contract] FloatMenuMap placement and PortUI queue ownership contracts OK'
 

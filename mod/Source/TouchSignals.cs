@@ -122,6 +122,30 @@ namespace AgentTouchFix
         }
 
         /// <summary>
+        /// Signals whose X/Y are a screen point (top-left physical pixels). Pan and Scroll carry
+        /// deltas instead, so they must not be hit-tested as absolute UI coordinates.
+        /// </summary>
+        internal static bool HasAbsolutePosition(int value)
+        {
+            switch (Classify(value))
+            {
+                case TouchSignalKind.Cursor:
+                case TouchSignalKind.Tap:
+                case TouchSignalKind.DoubleTap:
+                case TouchSignalKind.Context:
+                case TouchSignalKind.DragBegin:
+                case TouchSignalKind.DragEnd:
+                case TouchSignalKind.ToolBegin:
+                case TouchSignalKind.ToolMove:
+                case TouchSignalKind.ToolEnd:
+                case TouchSignalKind.Wheel:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
         /// Signals after which the last finger is no longer interacting with the UI for cursor
         /// parking purposes. Two-finger gesture-end notifications are excluded because they can
         /// still leave another finger down.

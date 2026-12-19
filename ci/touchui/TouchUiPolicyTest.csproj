@@ -5,10 +5,11 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>ContextMenuPolicyTest</AssemblyName>
-    <RootNamespace>ContextMenuPolicyTest</RootNamespace>
+    <AssemblyName>TouchUiPolicyTest</AssemblyName>
+    <RootNamespace>TouchUiPolicyTest</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\mod\Source\ContextMenuPolicy.cs" />
+    <Compile Include="..\..\mod\Source\UiTouchPolicy.cs" />
   </ItemGroup>
 </Project>

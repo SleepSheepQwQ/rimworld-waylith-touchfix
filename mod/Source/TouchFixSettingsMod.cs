@@ -8,7 +8,7 @@ namespace AgentTouchFix
         public volatile bool checkboxFixEnabled = true;
         public volatile bool textFixEnabled = false;
         public volatile bool tooltipFixEnabled = true;
-        public volatile bool contextMenuFixEnabled = true;
+        public volatile bool touchUiFixEnabled = true;
         public volatile bool gestureFixEnabled = true;
         public volatile bool devFixEnabled = true;
         public volatile bool doubleTapEnabled = true;
@@ -31,9 +31,9 @@ namespace AgentTouchFix
             bool tooltipFixEnabledValue = tooltipFixEnabled;
             Scribe_Values.Look(ref tooltipFixEnabledValue, "tooltipFixEnabled", true);
             tooltipFixEnabled = tooltipFixEnabledValue;
-            bool contextMenuFixEnabledValue = contextMenuFixEnabled;
-            Scribe_Values.Look(ref contextMenuFixEnabledValue, "contextMenuFixEnabled", true);
-            contextMenuFixEnabled = contextMenuFixEnabledValue;
+            bool touchUiFixEnabledValue = touchUiFixEnabled;
+            Scribe_Values.Look(ref touchUiFixEnabledValue, "touchUiFixEnabled", true);
+            touchUiFixEnabled = touchUiFixEnabledValue;
 
             bool gestureFixEnabledValue = gestureFixEnabled;
             Scribe_Values.Look(ref gestureFixEnabledValue, "gestureFixEnabled", true);
@@ -62,7 +62,7 @@ namespace AgentTouchFix
         internal static bool TextFixEnabled => settings != null && settings.textFixEnabled;
         internal static bool TextFixActive;
         internal static bool TooltipFixEnabled => settings == null || settings.tooltipFixEnabled;
-        internal static bool ContextMenuFixEnabled => settings == null || settings.contextMenuFixEnabled;
+        internal static bool TouchUiFixEnabled => settings == null || settings.touchUiFixEnabled;
         internal static bool GestureFixEnabled => settings == null || settings.gestureFixEnabled;
         internal static bool DevFixEnabled => settings == null || settings.devFixEnabled;
         internal static bool DoubleTapEnabled => settings == null || settings.doubleTapEnabled;
@@ -103,9 +103,9 @@ namespace AgentTouchFix
                 WriteSettings();
             }
             y += h + 3f;
-            if (DrawSwitch(new Rect(x, y, w, h), "WTIO_Settings_ContextMenu".Translate(), ContextMenuFixEnabled))
+            if (DrawSwitch(new Rect(x, y, w, h), "WTIO_Settings_TouchUi".Translate(), TouchUiFixEnabled))
             {
-                settings.contextMenuFixEnabled = !settings.contextMenuFixEnabled;
+                settings.touchUiFixEnabled = !settings.touchUiFixEnabled;
                 WriteSettings();
             }
             y += h + 3f;
