@@ -2,6 +2,12 @@ name: download-workshop
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: Download the fixed RimWorld workshop mod list
+        required: false
+        default: "yes"
+        type: string
 
 permissions:
   contents: read
