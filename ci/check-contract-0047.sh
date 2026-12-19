@@ -96,6 +96,29 @@ for dll in "$dlls"/*.dll "$root"/ci/deps/*.dll; do
   done < <(grep -RIl -E 'TouchGestureEngine|MobileTouchInput|TouchSignal|QueueMouseMove|InputSystem\.ResetAllInput|TextEditMailbox|TextEditTarget' "$project_dir")
   rm -rf "$project_dir"
 done
+
+# FloatMenuMap is the menu PortUI opens for colonist orders, stuff selection and
+# nested choices. Locate it from real metadata rather than guessing its assembly,
+# then decompile the exact type so placement and input absorption are auditable.
+mkdir -p "$out/context-menu"
+menu_types=0
+for dll_name in Assembly-CSharp.dll RimWorld.dll PortUI.dll; do
+  dll="$dlls/$dll_name"
+  [ -s "$dll" ] || continue
+  while IFS= read -r type; do
+    [ -n "$type" ] || continue
+    safe=$(printf '%s' "$type" | tr '.+/' '___')
+    dest="$out/context-menu/${dll_name}__${safe}.cs"
+    if "$tool" -t "$type" "$dll" > "$dest" 2> "$dest.err"; then
+      menu_types=$((menu_types + 1))
+      echo "[contract] $type in $dll_name"
+    else
+      rm -f "$dest" "$dest.err"
+    fi
+  done < <("$tool" -l c "$dll" 2>/dev/null | grep 'FloatMenuMap' | grep -Eo '[A-Za-z0-9_.+`/]*FloatMenuMap[A-Za-z0-9_.+`/]*' | sort -u || true)
+done
+[ "$menu_types" -gt 0 ] || fail "FloatMenuMap type not found in the 0.0.47 runtime assemblies"
+
 sort -u "$out/Input.assemblies.txt" -o "$out/Input.assemblies.txt"
 cat "$out/Input.assemblies.txt"
 [ -n "$(ls -A "$out/Input-references")" ] || fail "no input references found"
