@@ -66,13 +66,37 @@ jobs:
           set -euo pipefail
           OUT=dist/WTIOUnifiedTouchFix
           rm -rf dist
-          mkdir -p "$OUT/Assemblies" "$OUT/About"
+          mkdir -p "$OUT/Assemblies" "$OUT/About" "$OUT/Languages"
           cp mod/About.xml "$OUT/About/About.xml"
           cp mod/bin/Release/WTIOUnifiedTouchFix.dll "$OUT/Assemblies/WTIOUnifiedTouchFix.dll"
+          cp -R mod/Languages/. "$OUT/Languages/"
           if ls "$OUT/Assemblies" | grep -qiE 'Assembly-CSharp|RwHost|PortUI|0Harmony'; then
             echo "ERROR: vanilla/game assembly staged into the mod"; exit 1
           fi
           ls -lR "$OUT"
+
+      - name: Verify localization keys
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          langs = ("English", "ChineseSimplified", "Russian")
+          root = Path("dist/WTIOUnifiedTouchFix/Languages")
+          sets = {}
+          for lang in langs:
+              path = root / lang / "Keyed" / "WTIO_Unified.xml"
+              if not path.is_file():
+                  raise SystemExit(f"ERROR: missing translation file: {path}")
+              entries = {node.tag: (node.text or "").strip() for node in ET.parse(path).getroot()}
+              if not entries or any(not value for value in entries.values()):
+                  raise SystemExit(f"ERROR: empty localization value in {path}")
+              sets[lang] = set(entries)
+          if len({frozenset(keys) for keys in sets.values()}) != 1:
+              raise SystemExit(f"ERROR: localization key mismatch: {sets}")
+          print("localization keys:", len(sets[langs[0]]), "keys in", len(langs), "languages")
+          PY
 
       - name: Zip mod
         run: |
@@ -117,6 +141,14 @@ jobs:
           for lit in 'Ports1de.TouchSignal resolved' 'cursor park backend:'; do
             strings -el "$DLL" | grep -q "$lit" \
               || { echo "ERROR: 0.0.47 runtime marker '$lit' missing from the DLL"; exit 1; }
+          done
+          for lit in WTIO_Settings_Category WTIO_Settings_Checkbox WTIO_Settings_IME \
+                     WTIO_Settings_Tooltip WTIO_Settings_Gesture WTIO_Settings_Developer \
+                     WTIO_Settings_DoubleTap WTIO_Settings_MouseRelease WTIO_Settings_PrecisePick \
+                     WTIO_Settings_Lifecycle WTIO_Settings_On WTIO_Settings_Off \
+                     WTIO_Settings_Unavailable WTIO_Settings_Footer; do
+            strings -el "$DLL" | grep -qx "$lit" \
+              || { echo "ERROR: localization key '$lit' missing from the DLL"; exit 1; }
           done
           echo "reference check OK"
 

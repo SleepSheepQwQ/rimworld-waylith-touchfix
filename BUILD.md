@@ -25,8 +25,8 @@ The source namespace remains `AgentTouchFix` internally, and the `agenttouchfix.
 - `MobileTouchInput.Enqueue` signals drive tooltip/cursor state: `Cursor` begins a touch, drag/pan/scroll/tool movement marks it non-stationary, final signals release, and only a stationary 500 ms hold allows a tooltip.
 - Precise selection filters only real selection taps. Developer-tool snapping and building double-tap enter an unfiltered candidate query, so PortUI's radius proposals remain available before their own footprint/16 dp rules are applied.
 - The tooltip and cursor-parking path uses `UnityEngine.InputSystem.InputSystem.QueueMouseMove(Vector2)` on 0.0.47, with a legacy `RwHost.Native.glfwAndroidPushCursorPos` fallback for older builds.
-- `RwHost.MainActivity` mouse/key lifecycle patches are installed only when `RwHost` is present. The settings UI shows those legacy switches as `不可用` (`N/A`) on 0.0.47 because `WindowInputBridge.OnFocusChanged` calls `InputSystem.ResetAllInput()` upstream.
-- The in-game settings UI is fully Simplified Chinese: category `WTIO 统一触控修复`, state buttons `开` / `关` / `不可用`, and the README documents the exact labels.
+- `RwHost.MainActivity` mouse/key lifecycle patches are installed only when `RwHost` is present. The settings UI shows those legacy switches as `N/A` / `不可用` / `Н/Д` on 0.0.47 because `WindowInputBridge.OnFocusChanged` calls `InputSystem.ResetAllInput()` upstream.
+- The in-game settings UI uses RimWorld Keyed translations via `.Translate()` and follows the game language: English, Simplified Chinese, and Russian are shipped under `Languages/`, and other languages fall back to English.
 - No texture/memory governor or icon/glyph patches are installed. The CI guard rejects those strings from the produced mod DLL.
 
 ## Build
@@ -44,6 +44,7 @@ The packaged layout is:
 ```text
 WTIOUnifiedTouchFix/About/About.xml
 WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
+WTIOUnifiedTouchFix/Languages/{English,ChineseSimplified,Russian}/Keyed/WTIO_Unified.xml
 ```
 
 The artifact name is `WTIOUnifiedTouchFix.zip`. The build stage rejects vanilla/game assemblies and checks for the 0.0.47 touch target literals.

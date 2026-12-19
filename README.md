@@ -34,6 +34,7 @@ Unpack `WTIOUnifiedTouchFix.zip` into `Mods/` so the package layout is:
 ```text
 Mods/WTIOUnifiedTouchFix/About/About.xml
 Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
+Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTIO_Unified.xml
 ```
 
 Enable the mod and restart the game. Disable the original AgentTouchFix and any standalone WTIO modules before enabling this package. No other prerequisite is required; Harmony 3 ships with the game.
@@ -54,19 +55,19 @@ The mod does **not** include texture/memory governor patches, icon/glyph fixes, 
 
 ### Settings
 
-The in-game settings UI is written in Simplified Chinese and appears under **Mod settings → WTIO 统一触控修复**. The labels below match the in-game text:
+The in-game settings UI follows the game language and ships with English, Simplified Chinese, and Russian translations through RimWorld's `Languages/<language>/Keyed/` system; other languages fall back to English. In English the category is **Mod settings → WTIO Unified Touch Fix**:
 
-| 设置项 | 状态 | Notes |
+| Switch | State | Notes |
 |---|---|---|
-| 复选框交互修复 | 开 | Shows 不可用 if `Verse.Widgets.ToggleInvisibleDraggable` is absent |
-| 实验性输入法文本恢复（需重启） | 关 | Requires a restart; compiled by default |
-| 提示框抑制与光标停车 | 开 | `park` mode is the default |
-| 多指手势 / 指针恢复 | 开 / 不可用 | Legacy `RwHost` only; 不可用 on 0.0.47 because its `PortUI` engine has no managed caller |
-| 开发者工具触控 | 开 | Developer-tool tap and long-press handling |
-| 建筑双击选择 | 开 | 400 ms double-tap window |
-| 旧版鼠标按键释放 | 开 / 不可用 | 不可用 on 0.0.47 |
-| 精确实体选择 | 开 | Exact-cell selection; `agenttouchfix.pick=port` restores PortUI behavior |
-| 旧版输入生命周期恢复 | 开 / 不可用 | 不可用 on 0.0.47; upstream resets input on focus loss |
+| Checkbox interaction fix | ON | Shows N/A if `Verse.Widgets.ToggleInvisibleDraggable` is absent |
+| Experimental IME text recovery (restart required) | OFF | Requires a restart; compiled by default |
+| Tooltip suppression / cursor parking | ON | `park` mode is the default |
+| Multi-touch / pointer recovery | ON / N/A | Legacy `RwHost` only; N/A on 0.0.47 because its `PortUI` engine has no managed caller |
+| Developer tool touch input | ON | Developer-tool tap and long-press handling |
+| Building double-tap selection | ON | 400 ms double-tap window |
+| Legacy mouse button release | ON / N/A | N/A on 0.0.47 |
+| Precise entity selection | ON | Exact-cell selection; `agenttouchfix.pick=port` restores PortUI behavior |
+| Legacy input lifecycle recovery | ON / N/A | N/A on 0.0.47; upstream resets input on focus loss |
 
 Advanced startup files live in `/data/data/com.ports1de.waylith/files/game/` and are read once at startup. The `agenttouchfix.*` filenames are retained for upgrade compatibility:
 
@@ -142,6 +143,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 ```text
 Mods/WTIOUnifiedTouchFix/About/About.xml
 Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
+Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTIO_Unified.xml
 ```
 
 启用模组并重启游戏。启用前请禁用原版 AgentTouchFix 和独立的 WTIO 模组。不需要额外前置，Harmony 3 随游戏提供。
@@ -162,7 +164,7 @@ Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
 
 ### 设置
 
-游戏内设置界面完全使用简体中文，位于 **Mod settings → WTIO 统一触控修复**。按钮状态显示“开 / 关 / 不可用”，以下名称与游戏内一致：
+游戏内设置界面自动跟随游戏语言，内置简体中文、英文和俄文翻译（其他语言回退英文），在简体中文下位于 **Mod settings → WTIO 统一触控修复**。按钮状态显示“开 / 关 / 不可用”，以下名称与游戏内一致：
 
 | 设置项 | 状态 | 说明 |
 |---|---|---|
@@ -247,6 +249,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 ```text
 Mods/WTIOUnifiedTouchFix/About/About.xml
 Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
+Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTIO_Unified.xml
 ```
 
 Включите мод и перезапустите игру. Отключите исходный AgentTouchFix и отдельные WTIO-моды. Harmony 3 уже поставляется с игрой.
@@ -267,7 +270,7 @@ Mods/WTIOUnifiedTouchFix/Assemblies/WTIOUnifiedTouchFix.dll
 
 ### Настройки
 
-В игровом меню **Mod settings → WTIO 统一触控修复** интерфейс настроек полностью на упрощённом китайском; кнопки показывают `开` / `关` / `不可用`. Доступны: `复选框交互修复`, `实验性输入法文本恢复（需重启）`, `提示框抑制与光标停车`, `多指手势 / 指针恢复` (в 0.0.47 — `不可用`), `开发者工具触控`, `建筑双击选择`, `旧版鼠标按键释放`, `精确实体选择` и `旧版输入生命周期恢复`.
+Интерфейс настроек автоматически следует языку игры; включены английский, упрощённый китайский и русский переводы, а для остальных языков используется английский. В русской локали категория называется **Mod settings → WTIO — единое исправление сенсорного ввода**, кнопки показывают `Вкл` / `Выкл` / `Н/Д`. Доступны: `Исправление флажков`, `Экспериментальное восстановление текста IME (нужен перезапуск)`, `Подавление подсказок / парковка курсора`, `Мультитач / восстановление указателя` (в 0.0.47 — `Н/Д`), `Инструменты разработчика`, `Двойное нажатие по постройкам`, `Старое освобождение кнопок мыши`, `Точный выбор объектов` и `Старое восстановление жизненного цикла`.
 
 Файлы в `/data/data/com.ports1de.waylith/files/game/`: `.snap` (`auto`/`always`/`off`), `.tips` (`park`/`suppress`/`off`), `.pick` (`exact`/`port`), `.diag`, `.notoggle`; они читаются один раз при запуске.
 

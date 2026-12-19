@@ -183,9 +183,10 @@ jobs:
           sudo chown -R "$USER":"$USER" /data/data/com.ports1de.waylith/files/game
 
           MODDIR="$PWD/run/Mods/sleepsheep.waylith.wtio"
-          mkdir -p "$MODDIR/Assemblies" "$MODDIR/About"
+          mkdir -p "$MODDIR/Assemblies" "$MODDIR/About" "$MODDIR/Languages"
           cp mod/About.xml "$MODDIR/About/About.xml"
           cp mod/bin/Release/WTIOUnifiedTouchFix.dll "$MODDIR/Assemblies/WTIOUnifiedTouchFix.dll"
+          cp -R mod/Languages/. "$MODDIR/Languages/"
 
           CFG="$HOME/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml"
           python3 - "$CFG" <<'PY'
