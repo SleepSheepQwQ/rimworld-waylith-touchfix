@@ -80,11 +80,11 @@ A headless pass proves managed-host startup, assembly loading, target resolution
 
 Last full CI + headless pass on `main`:
 
-- Source commit: `30ea9fd11851f9209bdffc91fd5597e82b3b5065`.
-- `ci` run: `50509804295` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
-- `headless` run: `50509804301` — success (mod boot gate with explicit pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
-- Mod DLL: `WTIOUnifiedTouchFix.dll`, 77,312 bytes, SHA-256 `8a6b360edb69cbd514c59d6d96e85bf5dd0a9829692593dc611e81b041684f06`.
-- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 35,627 bytes, SHA-256 `0c33d54e147b9ef581e1e26fe14dd77cc5aeb4ea424006ab3d9dd23505c9c604` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
+- Source commit: `e48c5ae51e97ba2dcc6e07ecbb369d8de9c27f01`.
+- `ci` run: `50517200020` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
+- `headless` run: `50517200041` — success (explicit `agenttouchfix.diag` opt-in, mod boot gate with pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
+- Mod DLL: `WTIOUnifiedTouchFix.dll`, 77,824 bytes, SHA-256 `be7913dd90f3d2edb29992daf266e6a2f594c744576db693d10c41d1d3d714cc`.
+- Package from that CI run: `WTIOUnifiedTouchFix.zip`, 36,239 bytes, SHA-256 `d27429e65fb591cd1824fde2c2088d2c6b958a28ced224e15427c77cb1ec92ae` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
 - Stock CoreCLR limitation: Harmony detours fail with `MonoMod.Core.Platforms.PlatformTriple.CreateCurrentSystem()` `NotImplementedException`; the headless gate accepts only that exact failure mode and still requires all 0.0.47 targets to resolve.
 - `contract-0047` artifacts record no managed references to the PortUI engine and confirm the live `NativeTextBridge -> TextEditMailbox` and `LegacyMobileControls -> MobileTouchInput.Process` call chains.
 - Android-only injection/prepatcher layer: replaced by `ci/headlessshim/` no-op shims for the headless run; this layer is not validated by CI.
