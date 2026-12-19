@@ -80,9 +80,9 @@ A headless pass proves managed-host startup, assembly loading, target resolution
 
 Last full CI + headless pass on `main`:
 
-- Source commit: `e48c5ae51e97ba2dcc6e07ecbb369d8de9c27f01`.
+- Mod source commit: `e48c5ae51e97ba2dcc6e07ecbb369d8de9c27f01`; headless verification workflow commit: `dac9b4f7044141c86e654c220e14161596ef141d`.
 - `ci` run: `50517200020` — success (`build-mod`, `contract-0047`, `unit-tests`, `host`, `build-devtools`).
-- `headless` run: `50517200041` — success (explicit `agenttouchfix.diag` opt-in, mod boot gate with pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
+- `headless` run: `50517528155` — success (default-off boot proves neither `agenttouchfix.log` exists, then explicit `agenttouchfix.diag` opt-in verifies mod boot markers, pointer-recovery `N/A`, vanilla boot, real map scenario, icon and color verification).
 - Mod DLL: `WTIOUnifiedTouchFix.dll`, 77,824 bytes, SHA-256 `be7913dd90f3d2edb29992daf266e6a2f594c744576db693d10c41d1d3d714cc`.
 - Package from that CI run: `WTIOUnifiedTouchFix.zip`, 36,239 bytes, SHA-256 `d27429e65fb591cd1824fde2c2088d2c6b958a28ced224e15427c77cb1ec92ae` (the DLL is deterministic for a fixed source revision; the ZIP hash includes build timestamps and is specific to this artifact).
 - Stock CoreCLR limitation: Harmony detours fail with `MonoMod.Core.Platforms.PlatformTriple.CreateCurrentSystem()` `NotImplementedException`; the headless gate accepts only that exact failure mode and still requires all 0.0.47 targets to resolve.
