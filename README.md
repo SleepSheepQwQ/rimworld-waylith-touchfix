@@ -1,6 +1,6 @@
 # WTIO Unified Touch Fix
 
-Runtime Harmony repair layer for **RimWorld 1.7** on **Waylith Android 0.0.47**. Current package: **1.27.3**. Runtime-only; no game DLL is replaced, and file logging is off by default.
+Runtime Harmony repair layer for **RimWorld 1.7** on **Waylith Android 0.0.47**. Current package: **1.27.4**. Runtime-only; no game DLL is replaced, and file logging is off by default.
 
 ### Call chain and fix points
 
@@ -22,7 +22,7 @@ Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
 
 ### Status
 
-- Target line: Waylith 0.0.47; version `1.27.3`.
+- Target line: Waylith 0.0.47; version `1.27.4`.
 - The always-on `ci` workflow builds the mod, runs pure-logic and host-assertion checks, and runs `contract-0047` against the real 0.0.47 DLLs.
 - The `headless` workflow boots the real managed host with the mod enabled and checks mod loading and target resolution. Stock CoreCLR does not support MonoMod detours, so actual Harmony patch execution still needs a device.
 - Real-device interaction testing is the final acceptance gate before a release. Do not treat the headless host as a device result.
@@ -35,7 +35,7 @@ Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
 | packageId | `sleepsheep.waylith.wtio` |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
 | Target | RimWorld 1.7, Waylith Android port `0.0.47` (`com.ports1de.waylith`) |
-| Version | `1.27.3` |
+| Version | `1.27.4` |
 | Build | .NET SDK 10, GitHub Actions |
 | License | MIT ([LICENSE](LICENSE)) |
 
@@ -63,6 +63,8 @@ Enable the mod and restart the game. Disable the original AgentTouchFix and any 
 8. **Building double-tap selection** — a second tap on the same building within 400 ms selects matching buildings on screen.
 9. **Legacy input lifecycle fixes** — mouse-button and held-key release on the older `RwHost` host. On 0.0.47 these switches show `N/A` because `WindowInputBridge.OnFocusChanged` resets `InputSystem` upstream.
 10. **Opt-in diagnostic logging** — no log file is created, opened, or written by default. Enabling the Mod settings switch writes rotated 1 MB logs to `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log` and a best-effort copy to `/sdcard/Download/agenttouchfix.log`; disabling it closes both writers immediately. A genuine bootstrap patch failure still appears once in RimWorld's error console.
+
+11. **Ghost designation toolbar cleanup** — after placing a building blueprint, direct placement paths (the precision overlay's Place button and a pending map tap) bypass `ContextualActionToolbar.Apply` and never cancel the toolbar, leaving it Active with its drag box up — the "another finger still holding the screen" feel. After any successful single-/multi-cell designation the mod cancels the toolbar (`Cancel(deselect:false)`) when it is still Active, while keeping the designator selected so continuous placement is preserved. Inert on desktop; the normal Apply path already cleans up after itself.
 
 The mod does **not** include texture/memory governor patches, icon/glyph fixes, or a desktop-RimWorld touch layer. Those are separate concerns or were deliberately removed.
 
@@ -136,7 +138,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 
 ### 状态
 
-- 当前目标线：Waylith 0.0.47；版本 `1.27.3`。
+- 当前目标线：Waylith 0.0.47；版本 `1.27.4`。
 - 常驻 `ci` 工作流负责构建、纯逻辑探针、宿主静态断言，以及 `contract-0047` 对真实 0.0.47 DLL 的类型和签名契约检查。
 - `headless` 工作流会在真实托管游戏宿主中加载本模组，检查模组加载与目标解析。stock CoreCLR 不支持 MonoMod detour，实际 Harmony 补丁执行仍需要真机验证。
 - 发布前仍必须在真实 Android 设备上完成交互矩阵验证，不能把无头宿主结果当作设备结果。
@@ -149,7 +151,7 @@ MIT. See [LICENSE](LICENSE). Redistribution and derivative works are allowed pro
 | packageId | `sleepsheep.waylith.wtio` |
 | 程序集 | `WTIOUnifiedTouchFix.dll` |
 | 目标 | RimWorld 1.7，Waylith Android 移植版 `0.0.47`（`com.ports1de.waylith`） |
-| 版本 | `1.27.3` |
+| 版本 | `1.27.4` |
 | 构建 | .NET SDK 10，GitHub Actions |
 | 许可 | MIT（[LICENSE](LICENSE)） |
 
@@ -177,6 +179,8 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 8. **建筑双击多选**——同一建筑 400 ms 内第二次点击会选中屏幕内同类建筑。
 9. **旧版输入生命周期修复**——旧 `RwHost` 宿主上的鼠标键/按键释放。0.0.47 的 `WindowInputBridge.OnFocusChanged` 已在上游调用 `InputSystem.ResetAllInput`，因此相关开关显示 `N/A`。
 10. **可选的诊断日志**——默认不创建、不打开、不写入任何日志文件。在设置中开启后，日志写到 `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log`，并尽力镜像到 `/sdcard/Download/agenttouchfix.log`；两份文件都按 1 MB 轮转，关闭开关会立即关闭写入句柄。真正的启动补丁失败仍会在游戏错误控制台显示一次。
+
+11. **幽灵设计工具条清理**——放置建筑蓝图后，直接落图路径（精准面板的“放置”按钮与待处理的地图点击）会绕过 `ContextualActionToolbar.Apply` 且从不取消工具条，使其保持 Active、拖框仍在屏幕上，产生“像另一根手指一直按着屏幕”的感觉。任何成功单格/多格落图后，模组会在工具条仍 Active 时取消它（`Cancel(deselect:false)`），同时保留设计器选中以维持连续放置。桌面端 inert；正常 Apply 路径本就会自清。
 
 本模组不包含纹理/内存治理补丁、图标/字形修复或桌面版触控层；那些是独立问题或已被明确移除。
 
@@ -250,7 +254,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 
 ### Статус
 
-- Целевая линия: Waylith 0.0.47; версия `1.27.3`.
+- Целевая линия: Waylith 0.0.47; версия `1.27.4`.
 - Постоянный workflow `ci` собирает мод, запускает логические проверки, статические проверки хоста и `contract-0047` по реальным DLL 0.0.47.
 - Workflow `headless` загружает мод в реальном управляемом хосте и проверяет загрузку мода и разрешение целей. На штатном CoreCLR нет MonoMod detour, поэтому выполнение Harmony-патчей всё ещё требует устройства.
 - Перед релизом обязательно тестирование на реальном Android-устройстве: результаты headless не доказывают поведение на устройстве.
@@ -263,7 +267,7 @@ MIT，见 [LICENSE](LICENSE)。允许再分发和修改，但必须保留版权�
 | packageId | `sleepsheep.waylith.wtio` |
 | Сборка | `WTIOUnifiedTouchFix.dll` |
 | Цель | RimWorld 1.7, Waylith Android `0.0.47` (`com.ports1de.waylith`) |
-| Версия | `1.27.3` |
+| Версия | `1.27.4` |
 | Лицензия | MIT ([LICENSE](LICENSE)) |
 
 Распакуйте `WTIOUnifiedTouchFix.zip` в `Mods/`:
@@ -288,6 +292,8 @@ Mods/WTIOUnifiedTouchFix/Languages/<English|ChineseSimplified|Russian>/Keyed/WTI
 8. **Двойное нажатие по постройке:** выбор всех таких построек на экране в пределах 400 мс.
 9. **Старые исправления жизненного цикла:** только для `RwHost`; в 0.0.47 соответствующие переключатели показывают `N/A`, так как `WindowInputBridge.OnFocusChanged` уже сбрасывает `InputSystem`.
 10. **Диагностический журнал по выбору:** по умолчанию файл не создаётся, не открывается и не записывается. Включение в настройках пишет журналы с ротацией 1 МБ в `/data/data/com.ports1de.waylith/files/game/agenttouchfix.log` и пытается вести копию в `/sdcard/Download/agenttouchfix.log`; выключение сразу закрывает оба потока. Реальная ошибка установки патча при запуске всё равно один раз появляется в консоли ошибок RimWorld.
+
+11. **Очистка «призрачной» панели назначения** — после постановки чертежа здания прямые пути постановки (кнопка «Установить» в точной панели и отложенное нажатие по карте) обходят `ContextualActionToolbar.Apply` и никогда не отменяют панель, оставляя её Active с рамкой перетаскивания — ощущение «как будто палец всё ещё давит на экран». После любого успешного назначения одной/нескольких клеток мод отменяет панель (`Cancel(deselect:false)`), пока она Active, сохраняя selection инструмента для непрерывного размещения. На ПК inert; обычный путь Apply сам очищается.
 
 Мод не содержит патчей управления текстурной памятью, исправлений иконок/глифов или настольного слоя ввода.
 

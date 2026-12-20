@@ -540,6 +540,17 @@ namespace AgentTouchFix
             try { TooltipPatches.Install(); }
             catch (Exception e) { Refl.Err("tooltip install failed: " + e); }
 
+            // Ghost finger fix: direct placement paths (LegacyMobileControls.Confirm and the
+            // pending map-tap) bypass ContextualActionToolbar.Apply and never call its terminal
+            // Cancel, so the toolbar stays Active after a place. Re-apply that cleanup right after
+            // any single-/multi-cell designation while the toolbar is Active; inert on desktop.
+            Add("Verse.Designator.DesignateSingleCell",
+                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.Designator"), "DesignateSingleCell"),
+                null, MI(typeof(GhostToolbarFix), "DesignateSingleCell_Postfix"), -1, ref ok, ref skipped, ref failed);
+            Add("Verse.Designator.DesignateMultiCell",
+                () => Refl.M(Refl.TPrefer("Assembly-CSharp", "Verse.Designator"), "DesignateMultiCell"),
+                null, MI(typeof(GhostToolbarFix), "DesignateMultiCell_Postfix"), -1, ref ok, ref skipped, ref failed);
+
 
         }
 

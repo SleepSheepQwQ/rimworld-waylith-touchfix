@@ -10,7 +10,7 @@ Current build and verification record for the Waylith 0.0.47 port. Historical v5
 | packageId | `sleepsheep.waylith.wtio` |
 | Project | `mod/AgentTouchFix.csproj` (legacy project filename) |
 | Assembly | `WTIOUnifiedTouchFix.dll` |
-| Version | `1.27.3` |
+| Version | `1.27.4` |
 | Target | RimWorld 1.7 / Waylith Android `0.0.47` (`com.ports1de.waylith`) |
 | License | MIT |
 

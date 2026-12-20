@@ -93,6 +93,24 @@ for dll in "$dlls"/*.dll "$root"/ci/deps/*.dll; do
     require 'public static Rect[] UiRegions()' "$controls_file"
     require 'drawing.Add(new Rect(0f, (float)UI.screenHeight - 64f, UI.screenWidth, 64f));' "$controls_file"
     echo '[contract] LegacyMobileControls drives MobileTouchInput.Process'
+
+# Failing regression: the ghost-toolbar fix must exist and be wired, otherwise the
+# "another finger keeps pressing the screen" symptom regresses. Assert the real gates,
+# not just file existence: TouchUiFixEnabled gating, ContextualActionToolbar Active gating,
+# both designation postfixes, and the Cancel(deselect:false) cleanup wiring.
+ghost_file="$root/mod/Source/GhostToolbarFix.cs"
+[ -s "$ghost_file" ] || fail "GhostToolbarFix.cs missing - ghost toolbar fix not present"
+require 'internal static void DesignateSingleCell_Postfix' "$ghost_file"
+require 'internal static void DesignateMultiCell_Postfix' "$ghost_file"
+require 'TouchFixSettingsMod.TouchUiFixEnabled' "$ghost_file"
+require 'Refl.Prop(_toolbar, "Active")' "$ghost_file"
+require '_mCancel.Invoke(null, new object[] { false })' "$ghost_file"
+require 'ContextualActionToolbar' "$ghost_file"
+grep -Fq 'typeof(GhostToolbarFix), "DesignateSingleCell_Postfix"' "$root/mod/Source/AgentTouchFixMod.cs" \
+  || fail "GhostToolbarFix.DesignateSingleCell_Postfix is not wired into Bootstrap"
+grep -Fq 'typeof(GhostToolbarFix), "DesignateMultiCell_Postfix"' "$root/mod/Source/AgentTouchFixMod.cs" \
+  || fail "GhostToolbarFix.DesignateMultiCell_Postfix is not wired into Bootstrap"
+echo '[contract] ghost toolbar fix present, gated, and wired'
   fi
   while IFS= read -r source; do
     rel=${source#"$project_dir"/}
