@@ -12,6 +12,7 @@ Android touch -> Ports1de.TouchGestureEngine -> Ports1de.TouchSignal
 
 - **Menu position:** `FloatMenu.SetInitialSizeAndPosition` normally reads the virtual cursor. Touch-originated menus now use the latest finger point with vanilla offset/clamping; cursor-distance auto-close is disabled so stale touch cursors cannot collapse them.
 - **Click-through:** `FloatMenu`/`MainTabWindow` keep `absorbInputAroundWindow=false`. A main-thread guard hit-tests live and recent `Window` rects plus `LegacyMobileControls.UiRegions()`; when UI owns the gesture, PortUI's existing input barrier stops map dispatch.
+- **Placement lifecycle:** successful blueprint placement cancels a still-active PortUI `ContextualActionToolbar` with `deselect:false`; direct placement paths cannot leave the toolbar or dragger active, while continuous placement state remains untouched.
 - **Other fixes:** tooltips/cursor lifecycle, precise selection, checkboxes, optional IME recovery, developer tools, building double-tap selection, and English / 简体中文 / Русский settings.
 
 **Languages:** [English](#lang-en) · [简体中文](#lang-zh) · [Русский](#lang-ru)

@@ -23,9 +23,10 @@ namespace AgentTouchFix
     /// This postfix re-applies Apply's own terminal cleanup (Cancel(deselect:false)) right after
     /// any successful single-/multi-cell designation, but ONLY while the toolbar is Active. It
     /// never auto-places, never changes the preview->Apply workflow, and is inert on desktop
-    /// (Active is false there). LegacyMobileControls' previewTool/stagedTool/cell are repaint-
-    /// driven and reset on the next repaint once Finalize deselects the designator, so they are
-    /// intentionally left untouched here.
+    /// (Active is false there). LegacyMobileControls previewTool/stagedTool/cell are the
+    /// persistent continuous-placement state and are intentionally left untouched here:
+    /// clearing them while the designator stays selected makes LegacyMobileControls.Prefix
+    /// re-arm the toolbar and auto-reopen Apply.
     /// </summary>
     internal static class GhostToolbarFix
     {

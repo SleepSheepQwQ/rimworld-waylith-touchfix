@@ -110,6 +110,7 @@ grep -Fq 'typeof(GhostToolbarFix), "DesignateSingleCell_Postfix"' "$root/mod/Sou
   || fail "GhostToolbarFix.DesignateSingleCell_Postfix is not wired into Bootstrap"
 grep -Fq 'typeof(GhostToolbarFix), "DesignateMultiCell_Postfix"' "$root/mod/Source/AgentTouchFixMod.cs" \
   || fail "GhostToolbarFix.DesignateMultiCell_Postfix is not wired into Bootstrap"
+if grep -Eq "SetValue|AccessTools.Field" "$ghost_file"; then fail "GhostToolbarFix must not write LegacyMobileControls preview fields (Apply bar would reopen)"; fi
 echo '[contract] ghost toolbar fix present, gated, and wired'
   fi
   while IFS= read -r source; do

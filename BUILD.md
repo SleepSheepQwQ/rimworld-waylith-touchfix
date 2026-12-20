@@ -31,6 +31,7 @@ The source namespace remains `AgentTouchFix` internally, and the `agenttouchfix.
 - The in-game settings UI uses RimWorld Keyed translations via `.Translate()` and follows the game language: English, Simplified Chinese, and Russian are shipped under `Languages/`, and other languages fall back to English.
 - Diagnostic file logging is off by default. The persistent Mod settings switch opens both rotating writers explicitly; while off, the mod creates no log file and performs no file-log writes. `agenttouchfix.diag` is the explicit CI/device override that additionally mirrors info lines to RimWorld's console. Only a genuine bootstrap patch failure still calls `Verse.Log.Error` once.
 - No texture/memory governor or icon/glyph patches are installed. The CI guard rejects those strings from the produced mod DLL.
+- Blueprint placement cleanup: `GhostToolbarFix` postfixes `Verse.Designator.DesignateSingleCell` and `DesignateMultiCell`; when `TouchUiFixEnabled` is on and PortUI `ContextualActionToolbar.Active` is true, it calls native `Cancel(deselect:false)`. It does not write `LegacyMobileControls` preview fields; clearing them would re-run `Prefix` Begin/End and auto-reopen the Apply toolbar.
 
 ## Build
 
