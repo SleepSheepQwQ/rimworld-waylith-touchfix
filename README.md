@@ -1,5 +1,13 @@
 # WTIO Unified Touch Fix
 
+> **Archived / 已归档** — 本仓库针对 Waylith **0.0.47**，其修复已由开发者内嵌至游戏内的
+> `PortUI.Wtio.*`。自 **Waylith 0.0.58** 起，请使用新仓库：
+> **https://github.com/SleepSheepQwQ/rimworld-waylith-edge-touchfix**
+>
+> This repository targets Waylith **0.0.47**; its fixes are embedded into the game as
+> `PortUI.Wtio.*`. From **Waylith 0.0.58** onward, use the new repository:
+> **https://github.com/SleepSheepQwQ/rimworld-waylith-edge-touchfix**
+
 Runtime Harmony repair layer for **RimWorld 1.7** on **Waylith Android 0.0.47**. Current package: **1.27.4**. Runtime-only; no game DLL is replaced, and file logging is off by default.
 
 ### Call chain and fix points
